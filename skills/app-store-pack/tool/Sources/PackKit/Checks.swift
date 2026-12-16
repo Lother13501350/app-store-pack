@@ -87,9 +87,7 @@ public func checkPreview(_ url: URL, specs: AppleSpecs) async -> CheckResult {
     do {
         let seconds = try await asset.load(.duration).seconds
         result.facts["seconds"] = String(format: "%.2f", seconds)
-        // A file's duration can differ from the edit's by less than a frame.
-        let tolerance = 1 / rules.maxFrameRate
-        if seconds < rules.minSeconds - 0.001 || seconds > rules.maxSeconds + tolerance {
+        if seconds < rules.minSeconds - 0.001 || seconds > rules.maxSeconds + 0.001 {
             result.errors.append(String(format: "%.2f s long; App Previews are 15 to 30 s", seconds))
         }
         guard let video = try await asset.loadTracks(withMediaType: .video).first else {
@@ -103,6 +101,8 @@ public func checkPreview(_ url: URL, specs: AppleSpecs) async -> CheckResult {
     }
     return result
 }
+
+private let proRes422HQ = "apch"
 
 private func checkVideo(
     _ track: AVAssetTrack, rules: AppleSpecs.Previews, specs: AppleSpecs, into result: inout CheckResult
@@ -120,18 +120,25 @@ private func checkVideo(
     if Double(rate) > rules.maxFrameRate + 0.01 {
         result.errors.append(String(format: "%.2f fps; the maximum is 30", rate))
     }
+
+    guard let format = formats.first else {
+        result.errors.append("the video track has no format")
+        return
+    }
+    let codec = fourCC(CMFormatDescriptionGetMediaSubType(format))
+    result.facts["codec"] = codec
+    if codec == proRes422HQ {
+        if !result.file.lowercased().hasSuffix(".mov") { result.errors.append("ProRes is only accepted as .mov") }
+        return
+    }
+    guard codec == rules.video.codec else {
+        result.errors.append("video codec is \(codec); App Store Connect takes H.264 or ProRes 422 HQ")
+        return
+    }
     let target = rules.video.targetMbps
     let mbps = Double(dataRate) / 1e6
     if mbps < target[0] * 0.8 || mbps > target[1] * 1.1 {
         result.warnings.append(String(format: "%.1f Mbps; Apple's target is 10 to 12 Mbps", mbps))
-    }
-
-    guard let format = formats.first else { return }
-    let codec = fourCC(CMFormatDescriptionGetMediaSubType(format))
-    result.facts["codec"] = codec
-    guard codec == rules.video.codec else {
-        result.errors.append("video codec is \(codec); this tool delivers H.264 (avc1)")
-        return
     }
     let atoms =
         CMFormatDescriptionGetExtension(
@@ -154,11 +161,16 @@ private func checkAudio(
     }
     guard let format = try await track.load(.formatDescriptions).first,
         let stream = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee
-    else { return }
+    else {
+        result.errors.append("the audio track has no format")
+        return
+    }
     let codec = fourCC(stream.mFormatID)
     result.facts["audio"] =
         "\(codec.trimmingCharacters(in: .whitespaces)) \(stream.mChannelsPerFrame)ch \(Int(stream.mSampleRate)) Hz"
-    if codec != rules.audio.codec { result.errors.append("audio codec is \(codec); expected AAC") }
+    // PCM is only listed for ProRes files.
+    let pcm = codec == "lpcm" && result.facts["codec"] == proRes422HQ
+    if codec != rules.audio.codec, !pcm { result.errors.append("audio codec is \(codec); expected AAC") }
     if !rules.audio.sampleRates.contains(stream.mSampleRate) {
         result.errors.append("audio at \(Int(stream.mSampleRate)) Hz; expected 44.1 or 48 kHz")
     }
@@ -192,6 +204,26 @@ public func checkText(_ text: String, limit: AppleSpecs.TextLimit) -> CheckResul
 
 // MARK: - Sets
 
+/// Checks one file as what it is, or returns nil when it isn't part of a listing.
+public func checkFile(_ file: URL, specs: AppleSpecs) async -> CheckResult? {
+    switch file.pathExtension.lowercased() {
+    case "png", "jpg", "jpeg":
+        return checkScreenshot(file, specs: specs)
+    case let type where specs.previews.extensions.contains(type):
+        return await checkPreview(file, specs: specs)
+    case "txt":
+        guard let limit = specs.text.first(where: { $0.file == file.lastPathComponent }) else { return nil }
+        guard let text = try? String(contentsOf: file, encoding: .utf8) else {
+            var result = CheckResult(file: file.lastPathComponent, kind: "text")
+            result.errors.append("not UTF-8 text")
+            return result
+        }
+        return checkText(text, limit: limit)
+    default:
+        return nil
+    }
+}
+
 /// Checks every screenshot, preview and store text under a folder, and that each set is complete.
 public func checkFolder(_ root: URL, specs: AppleSpecs) async throws -> [CheckResult] {
     let keys: [URLResourceKey] = [.isRegularFileKey]
@@ -205,20 +237,9 @@ public func checkFolder(_ root: URL, specs: AppleSpecs) async throws -> [CheckRe
     for file in files {
         let path = file.standardizedFileURL.path
         let relative = path.hasPrefix(base) ? String(path.dropFirst(base.count)) : file.lastPathComponent
-        var result: CheckResult
-        switch file.pathExtension.lowercased() {
-        case "png", "jpg", "jpeg":
-            // Poster frames are references for the person; they are never uploaded.
-            if file.lastPathComponent.hasPrefix("poster") { continue }
-            result = checkScreenshot(file, specs: specs)
-        case "mp4", "mov", "m4v":
-            result = await checkPreview(file, specs: specs)
-        case "txt":
-            guard let limit = specs.text.first(where: { $0.file == file.lastPathComponent }) else { continue }
-            result = try checkText(String(contentsOf: file, encoding: .utf8), limit: limit)
-        default:
-            continue
-        }
+        // Poster frames are references for the person; they are never uploaded.
+        if file.lastPathComponent.hasPrefix("poster") { continue }
+        guard var result = await checkFile(file, specs: specs) else { continue }
         result.file = relative
         results.append(result)
     }
@@ -232,7 +253,9 @@ public func checkSets(_ results: [CheckResult], specs: AppleSpecs) -> [CheckResu
     var out: [CheckResult] = []
 
     let shots = results.filter { $0.kind == "screenshot" }
-    for (locale, group) in Dictionary(grouping: shots, by: { folder($0.file) }).sorted(by: { $0.key < $1.key }) {
+    for (locale, group) in joinSizeFolders(Dictionary(grouping: shots, by: { folder($0.file) }))
+        .sorted(by: { $0.key < $1.key })
+    {
         var set = CheckResult(file: locale.isEmpty ? "." : locale, kind: "screenshot set")
         let byClass = Dictionary(grouping: group.compactMap(\.displayClass), by: { $0 }).mapValues(\.count)
         for (id, count) in byClass.sorted(by: { $0.key < $1.key }) {
@@ -255,8 +278,9 @@ public func checkSets(_ results: [CheckResult], specs: AppleSpecs) -> [CheckResu
     for (locale, group) in Dictionary(grouping: previews, by: { folder($0.file) }).sorted(by: { $0.key < $1.key }) {
         // The same file can fill several slots; fastlane names them IPHONE_67_01.mp4, IPHONE_65_01.mp4 …
         let slots = Dictionary(grouping: group) { result in
-            let name = ((result.file as NSString).lastPathComponent as NSString).deletingPathExtension
-            return name.split(separator: "_").dropLast().joined(separator: "_")
+            let name = (result.file as NSString).lastPathComponent
+            let slot = name.prefixMatch(of: /(IPHONE|IPAD|IPAD_PRO|IPAD_PRO_3GEN)_\d+/.ignoresCase())
+            return slot.map { $0.0.uppercased() } ?? result.displayClass ?? "an unknown size"
         }
         var set = CheckResult(file: locale.isEmpty ? "." : locale, kind: "preview set")
         for (slot, files) in slots.sorted(by: { $0.key < $1.key }) where files.count > specs.previews.maxPerSet {
@@ -265,4 +289,23 @@ public func checkSets(_ results: [CheckResult], specs: AppleSpecs) -> [CheckResu
         out.append(set)
     }
     return out
+}
+
+/// Screenshots are kept either in one folder per language, or split further into one folder per display size. The
+/// latter are one set together, so they are joined under their parent.
+func joinSizeFolders(_ folders: [String: [CheckResult]]) -> [String: [CheckResult]] {
+    var joined = folders
+    let siblings = Dictionary(grouping: folders.keys.filter { !$0.isEmpty }) {
+        ($0 as NSString).deletingLastPathComponent
+    }
+    for (parent, names) in siblings where names.count > 1 {
+        let classes = names.map { Set(folders[$0, default: []].compactMap(\.displayClass)) }
+        let oneSizeEach = classes.allSatisfy { $0.count == 1 } && Set(classes).count == names.count
+        let languages = names.contains {
+            ($0 as NSString).lastPathComponent.wholeMatch(of: /[a-z]{2,3}(-[A-Za-z]{2,4})?/) != nil
+        }
+        guard oneSizeEach, !languages else { continue }
+        for name in names { joined[parent, default: []] += joined.removeValue(forKey: name) ?? [] }
+    }
+    return joined
 }

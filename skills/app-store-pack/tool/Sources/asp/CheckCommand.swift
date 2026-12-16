@@ -15,10 +15,10 @@ func runCheck(_ words: [String]) async throws {
         }
         if isFolder.boolValue {
             results += try await checkFolder(url, specs: specs)
-        } else if specs.previews.extensions.contains(url.pathExtension.lowercased()) {
-            results.append(await checkPreview(url, specs: specs))
+        } else if let result = await checkFile(url, specs: specs) {
+            results.append(result)
         } else {
-            results.append(checkScreenshot(url, specs: specs))
+            throw PackError("\(path) is not a screenshot, a preview or a store text file")
         }
     }
     guard !results.isEmpty else { throw PackError("found no screenshots, previews or store text there") }
@@ -79,7 +79,8 @@ func runSpecs(_ words: [String]) async throws {
         if !drift.removed.isEmpty { print("  gone: \(drift.removed.map(\.description).joined(separator: ", "))") }
         for phrase in drift.missingPhrases { print("  no longer says: \(phrase)") }
     }
-    if drifts.contains(where: { !$0.isEmpty }) { exit(1) }
+    // A code of its own, so that a script can tell a change from a page that did not load.
+    if drifts.contains(where: { !$0.isEmpty }) { exit(3) }
 }
 
 private func pad(_ text: String, _ width: Int) -> String {

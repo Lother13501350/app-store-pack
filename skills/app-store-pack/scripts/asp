@@ -22,7 +22,10 @@ if [ ! -f "$stamp" ] || [ -n "$(find "$tool/Package.swift" "$tool/Sources" -newe
     echo "asp: the build failed; the full log is $build/build.log" >&2
     exit 70
   fi
-  swift build -c release --product asp --package-path "$tool" --scratch-path "$build" --show-bin-path >"$stamp"
+  # Written last and in one move: an interrupted build must not look finished.
+  bin=$(swift build -c release --product asp --package-path "$tool" --scratch-path "$build" --show-bin-path)
+  printf '%s\n' "$bin" >"$stamp.new"
+  mv "$stamp.new" "$stamp"
 fi
 
 exec "$(cat "$stamp")/asp" "$@"

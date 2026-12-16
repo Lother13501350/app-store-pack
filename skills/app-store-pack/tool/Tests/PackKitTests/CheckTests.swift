@@ -96,6 +96,46 @@ func writePNG(_ size: PixelSize, alpha: Bool, to url: URL) throws {
     }
 }
 
+@Suite struct SetGroupingTests {
+    let specs: AppleSpecs
+    init() throws { specs = try AppleSpecs.load() }
+
+    private func result(_ path: String, _ kind: String, _ id: String) -> CheckResult {
+        var result = CheckResult(file: path, kind: kind)
+        result.displayClass = id
+        return result
+    }
+
+    @Test func foldersPerSizeAreOneSet() {
+        let sets = checkSets(
+            [
+                result("shots/6.9in/01.png", "screenshot", "iphone-6.9"),
+                result("shots/6.3in/01.png", "screenshot", "iphone-6.3"),
+            ],
+            specs: specs)
+        #expect(sets.map(\.file) == ["shots"])
+        #expect(sets[0].passed)
+    }
+
+    @Test func languagesAreNeverJoined() {
+        let sets = checkSets(
+            [result("en-US/01.png", "screenshot", "iphone-6.3"), result("zh-Hant/01.png", "screenshot", "iphone-6.9")],
+            specs: specs)
+        #expect(sets.map(\.passed) == [true, false])
+    }
+
+    @Test func previewsAreCountedPerDevice() {
+        let files = [
+            ("iphone1.mp4", "iphone"), ("iphone2.mp4", "iphone"), ("ipad1.mp4", "ipad"), ("ipad2.mp4", "ipad"),
+        ]
+        #expect(checkSets(files.map { result("en-US/\($0.0)", "preview", $0.1) }, specs: specs)[0].passed)
+        let slots = ["IPHONE_67_01", "IPHONE_67_02", "IPHONE_65_01", "IPHONE_65_02"]
+        #expect(checkSets(slots.map { result("en-US/\($0).mp4", "preview", "iphone") }, specs: specs)[0].passed)
+        let many = (1...4).map { result("en-US/IPHONE_67_0\($0).mp4", "preview", "iphone") }
+        #expect(!checkSets(many, specs: specs)[0].passed)
+    }
+}
+
 @Suite struct TextCheckTests {
     let specs: AppleSpecs
     init() throws { specs = try AppleSpecs.load() }
@@ -108,6 +148,18 @@ func writePNG(_ size: PixelSize, alpha: Bool, to url: URL) throws {
         let name = try limit("name")
         #expect(checkText(String(repeating: "帳", count: 30) + "\n", limit: name).passed)
         #expect(!checkText(String(repeating: "帳", count: 31), limit: name).passed)
+    }
+
+    @Test func aTextFileIsCheckedAsTextAndBadEncodingIsItsOwnError() async throws {
+        let scratch = try Scratch()
+        let good = try scratch.file("en-US/name.txt")
+        let bad = try scratch.file("en-US/description.txt")
+        try Data("Crumb".utf8).write(to: good)
+        try Data([0xFF, 0xFE, 0x41, 0xD8]).write(to: bad)
+        #expect(await checkFile(good, specs: specs)?.passed == true)
+        let results = try await checkFolder(scratch.url, specs: specs)
+        #expect(results.count == 2)
+        #expect(results.contains { $0.errors == ["not UTF-8 text"] })
     }
 
     @Test func keywordsWarnAtOneHundredBytes() throws {
@@ -128,6 +180,16 @@ func writePNG(_ size: PixelSize, alpha: Bool, to url: URL) throws {
         #expect(H264Profile(avcC: Data([0, 1])) == nil)
     }
 
+    @Test func proResIsAccepted() async throws {
+        let scratch = try Scratch()
+        let file = try scratch.file("preview.mov")
+        try await writeVideo(PixelSize(886, 1920), seconds: 1, fps: 30, codec: .proRes422HQ, to: file)
+        let result = await checkPreview(file, specs: specs)
+        #expect(result.facts["codec"] == "apch")
+        #expect(!result.errors.contains { $0.contains("codec") })
+        #expect(result.warnings.isEmpty)
+    }
+
     @Test func aShortSilentOddVideoFailsOnEachCount() async throws {
         let scratch = try Scratch()
         let file = try scratch.file("preview.mp4")
@@ -139,13 +201,15 @@ func writePNG(_ size: PixelSize, alpha: Bool, to url: URL) throws {
     }
 }
 
-/// A plain H.264 file with no sound, for the checks to refuse.
-func writeVideo(_ size: PixelSize, seconds: Int, fps: Int32, to url: URL) async throws {
-    let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+/// A plain file with no sound, for the checks to read.
+func writeVideo(
+    _ size: PixelSize, seconds: Int, fps: Int32, codec: AVVideoCodecType = .h264, to url: URL
+) async throws {
+    let writer = try AVAssetWriter(outputURL: url, fileType: codec == .h264 ? .mp4 : .mov)
     let input = AVAssetWriterInput(
         mediaType: .video,
         outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: size.width, AVVideoHeightKey: size.height,
+            AVVideoCodecKey: codec, AVVideoWidthKey: size.width, AVVideoHeightKey: size.height,
         ])
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(
         assetWriterInput: input,
