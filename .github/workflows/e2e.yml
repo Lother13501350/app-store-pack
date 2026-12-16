@@ -41,7 +41,9 @@ jobs:
               ../../skills/app-store-pack/scripts/asp shoot "$flow" --simulator "$UDID" --locale "$locale"
             done
           done
+      # A run takes long, so one failure should not hide the others.
       - name: A notification stops a take
+        if: ${{ !cancelled() }}
         shell: bash
         working-directory: examples/Crumb
         run: |
@@ -50,6 +52,7 @@ jobs:
           fi
           grep "a notification covered the screen" "$RUNNER_TEMP/interrupted.log"
       - name: The recordings are whole
+        if: ${{ !cancelled() }}
         working-directory: examples/Crumb
         run: |
           python3 -I - <<'PY'
@@ -61,6 +64,7 @@ jobs:
               assert "udid" not in json.dumps(take) and "name" not in take["device"], take["device"]
           PY
       - name: The screenshots are a size Apple accepts
+        if: ${{ !cancelled() }}
         working-directory: examples/Crumb
         run: ../../skills/app-store-pack/scripts/asp check AppStorePack/takes/*/*/shots/*.png
       - uses: actions/upload-artifact@v4

@@ -48,13 +48,15 @@ import Testing
         #expect(problems.contains { $0.contains("used twice") })
     }
 
-    @Test func theExampleFlowsAreValid() throws {
-        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appending(path: "../../../../../examples/Crumb/AppStorePack/flows").standardizedFileURL
-        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    @Test(arguments: ["examples/Crumb/AppStorePack/flows", ".github/e2e"])
+    func theRepositorysFlowsCanRun(folder: String) throws {
+        let root = URL(fileURLWithPath: #filePath).appending(path: "../../../../../../\(folder)").standardizedFileURL
+        let files = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }
         #expect(!files.isEmpty)
         for file in files {
-            #expect(try JSONDecoder().decode(Flow.self, from: Data(contentsOf: file)).problems.isEmpty)
+            let flow = try JSONDecoder().decode(Flow.self, from: Data(contentsOf: file))
+            #expect(flow.problems.isEmpty, "\(file.lastPathComponent): \(flow.problems)")
         }
     }
 }

@@ -6,6 +6,7 @@
   "alertButtons": ["Allow"],
   "steps": [
     { "wait": { "id": "receipt" } },
-    { "hold": 40 }
+    { "hold": 20 },
+    { "hold": 20 }
   ]
 }
