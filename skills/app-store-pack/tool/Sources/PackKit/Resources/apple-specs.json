@@ -1,0 +1,285 @@
+{
+  "checkedAt": "2026-12-16",
+  "sources": {
+    "screenshots": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/",
+    "previews": "https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/",
+    "previewRules": "https://developer.apple.com/app-store/app-previews/",
+    "reviewGuidelines": "https://developer.apple.com/app-store/review/guidelines/",
+    "text": "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/"
+  },
+  "screenshots": {
+    "minPerSet": 1,
+    "maxPerSet": 10,
+    "classes": [
+      {
+        "id": "iphone-duo-outer",
+        "name": "iPhone Duo (outer display)",
+        "family": "iphone",
+        "portrait": [
+          [1398, 2034]
+        ],
+        "required": false,
+        "requiredFrom": "2027-04",
+        "note": "Required from April 2027 for apps built with the iOS 27.1 SDK or later."
+      },
+      {
+        "id": "iphone-duo-inner",
+        "name": "iPhone Duo (inner display)",
+        "family": "iphone",
+        "portrait": [
+          [2007, 2853]
+        ],
+        "required": false,
+        "requiredFrom": "2027-04",
+        "note": "Required from April 2027 for apps built with the iOS 27.1 SDK or later."
+      },
+      {
+        "id": "iphone-6.9",
+        "name": "iPhone with Dynamic Island (large display)",
+        "family": "iphone",
+        "portrait": [
+          [1320, 2868],
+          [1290, 2796],
+          [1260, 2736]
+        ],
+        "required": false
+      },
+      {
+        "id": "iphone-6.5",
+        "name": "iPhone with Face ID (large display)",
+        "family": "iphone",
+        "portrait": [
+          [1284, 2778],
+          [1242, 2688]
+        ],
+        "required": false,
+        "note": "Required only when no Dynamic Island (large display) screenshots are provided."
+      },
+      {
+        "id": "iphone-6.3",
+        "name": "iPhone with Dynamic Island (medium display)",
+        "family": "iphone",
+        "portrait": [
+          [1206, 2622],
+          [1179, 2556]
+        ],
+        "required": true
+      },
+      {
+        "id": "iphone-6.1",
+        "name": "iPhone with Face ID (medium display)",
+        "family": "iphone",
+        "portrait": [
+          [1170, 2532],
+          [1125, 2436],
+          [1080, 2340]
+        ],
+        "required": false
+      },
+      {
+        "id": "iphone-5.5",
+        "name": "iPhone with Home Button (large display)",
+        "family": "iphone",
+        "portrait": [
+          [1242, 2208]
+        ],
+        "required": false
+      },
+      {
+        "id": "iphone-4.7",
+        "name": "iPhone with Home Button (medium display)",
+        "family": "iphone",
+        "portrait": [
+          [750, 1334]
+        ],
+        "required": false
+      },
+      {
+        "id": "iphone-4.0",
+        "name": "iPhone with Home Button (4\" display)",
+        "family": "iphone",
+        "portrait": [
+          [640, 1096],
+          [640, 1136]
+        ],
+        "landscape": [
+          [1136, 600],
+          [1136, 640]
+        ],
+        "required": false
+      },
+      {
+        "id": "iphone-3.5",
+        "name": "iPhone with Home Button (3.5\" display)",
+        "family": "iphone",
+        "portrait": [
+          [640, 920],
+          [640, 960]
+        ],
+        "landscape": [
+          [960, 600],
+          [960, 640]
+        ],
+        "required": false
+      },
+      {
+        "id": "ipad-13",
+        "name": "iPad 13\" display",
+        "family": "ipad",
+        "portrait": [
+          [2064, 2752],
+          [2048, 2732]
+        ],
+        "required": true,
+        "note": "Required when the app runs on iPad."
+      },
+      {
+        "id": "ipad-11",
+        "name": "iPad 11\" display",
+        "family": "ipad",
+        "portrait": [
+          [1488, 2266],
+          [1512, 2316],
+          [1668, 2420],
+          [1668, 2388],
+          [1640, 2360]
+        ],
+        "required": false
+      },
+      {
+        "id": "ipad-10.5",
+        "name": "iPad 10.5\" display",
+        "family": "ipad",
+        "portrait": [
+          [1668, 2224]
+        ],
+        "required": false
+      },
+      {
+        "id": "ipad-9.7",
+        "name": "iPad 9.7\" display",
+        "family": "ipad",
+        "portrait": [
+          [1536, 2008],
+          [1536, 2048],
+          [768, 1004],
+          [768, 1024]
+        ],
+        "landscape": [
+          [2048, 1496],
+          [2048, 1536],
+          [1024, 748],
+          [1024, 768]
+        ],
+        "required": false
+      }
+    ]
+  },
+  "previews": {
+    "maxPerSet": 3,
+    "minSeconds": 15,
+    "maxSeconds": 30,
+    "maxBytes": 500000000,
+    "maxFrameRate": 30,
+    "defaultPosterSeconds": 5,
+    "extensions": [
+      "mov",
+      "m4v",
+      "mp4"
+    ],
+    "video": {
+      "codec": "avc1",
+      "maxProfile": 100,
+      "maxLevel": 40,
+      "targetMbps": [10, 12]
+    },
+    "audio": {
+      "codec": "aac ",
+      "kbps": 256,
+      "channels": 2,
+      "sampleRates": [44100, 48000]
+    },
+    "classes": [
+      {
+        "id": "iphone",
+        "name": "iPhone with Face ID or Dynamic Island, and iPhone Duo",
+        "family": "iphone",
+        "portrait": [
+          [886, 1920]
+        ]
+      },
+      {
+        "id": "iphone-5.5",
+        "name": "iPhone with Home Button (large and 4\" display)",
+        "family": "iphone",
+        "portrait": [
+          [1080, 1920]
+        ]
+      },
+      {
+        "id": "iphone-4.7",
+        "name": "iPhone with Home Button (medium display)",
+        "family": "iphone",
+        "portrait": [
+          [750, 1334]
+        ]
+      },
+      {
+        "id": "ipad",
+        "name": "iPad 13\", 11\" and 10.5\" display",
+        "family": "ipad",
+        "portrait": [
+          [1200, 1600]
+        ]
+      },
+      {
+        "id": "ipad-9.7",
+        "name": "iPad 12.9\" (2nd generation) and 9.7\" display",
+        "family": "ipad",
+        "portrait": [
+          [900, 1200]
+        ]
+      }
+    ]
+  },
+  "text": [
+    {
+      "key": "name",
+      "file": "name.txt",
+      "limit": 30,
+      "unit": "characters"
+    },
+    {
+      "key": "subtitle",
+      "file": "subtitle.txt",
+      "limit": 30,
+      "unit": "characters"
+    },
+    {
+      "key": "promotionalText",
+      "file": "promotional_text.txt",
+      "limit": 170,
+      "unit": "characters"
+    },
+    {
+      "key": "description",
+      "file": "description.txt",
+      "limit": 4000,
+      "unit": "characters"
+    },
+    {
+      "key": "keywords",
+      "file": "keywords.txt",
+      "limit": 100,
+      "unit": "characters",
+      "warnBytes": 100,
+      "note": "Apple's product page guide says 100 characters; App Store Connect Help says 100 bytes. CJK keywords reach the byte limit first."
+    },
+    {
+      "key": "releaseNotes",
+      "file": "release_notes.txt",
+      "limit": 4000,
+      "unit": "characters"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Builds the tool the first time it is used (and after an update), then runs it.
+# The build lives in ~/Library/Caches because an installed skill's folder can be read-only.
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+tool="$root/tool"
+key=$(printf '%s' "$tool" | shasum | cut -c1-12)
+build="${ASP_BUILD_DIR:-$HOME/Library/Caches/app-store-pack/$key}"
+stamp="$build/.built"
+
+if ! command -v swift >/dev/null 2>&1; then
+  echo "asp: Swift is missing. Install Xcode, open it once, then run: xcode-select --install" >&2
+  exit 69
+fi
+
+if [ ! -f "$stamp" ] || [ -n "$(find "$tool/Package.swift" "$tool/Sources" -newer "$stamp" -print -quit)" ]; then
+  mkdir -p "$build"
+  echo "asp: building the tool (about a minute the first time)" >&2
+  if ! swift build -c release --product asp --package-path "$tool" --scratch-path "$build" >"$build/build.log" 2>&1; then
+    tail -n 40 "$build/build.log" >&2
+    echo "asp: the build failed; the full log is $build/build.log" >&2
+    exit 70
+  fi
+  # Written last and in one move: an interrupted build must not look finished.
+  bin=$(swift build -c release --product asp --package-path "$tool" --scratch-path "$build" --show-bin-path)
+  printf '%s\n' "$bin" >"$stamp.new"
+  mv "$stamp.new" "$stamp"
+fi
+
+exec "$(cat "$stamp")/asp" "$@"
