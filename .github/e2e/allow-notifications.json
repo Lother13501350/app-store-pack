@@ -1,0 +1,11 @@
+{
+  "id": "allow-notifications",
+  "title": "The example app is allowed to send notifications",
+  "bundleId": "io.github.app-store-pack.crumb",
+  "launch": { "arguments": ["-demo", "-notify"] },
+  "alertButtons": ["Allow"],
+  "steps": [
+    { "hold": 4 },
+    { "wait": { "id": "receipt" } }
+  ]
+}

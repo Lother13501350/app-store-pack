@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["skills/**", "examples/**", ".github/workflows/e2e.yml"]
+    paths: ["skills/**", "examples/**", ".github/e2e/**", ".github/workflows/e2e.yml"]
 
 permissions:
   contents: read
@@ -47,7 +47,12 @@ jobs:
         shell: bash
         working-directory: examples/Crumb
         run: |
-          if ../../skills/app-store-pack/scripts/asp shoot ../../.github/e2e/interrupted.json --simulator "$UDID" 2>&1 | tee "$RUNNER_TEMP/interrupted.log"; then
+          asp=../../skills/app-store-pack/scripts/asp
+          $asp shoot ../../.github/e2e/allow-notifications.json --simulator "$UDID" --no-video --out "$RUNNER_TEMP/allowed"
+          echo '{"aps":{"alert":{"title":"Interruption","body":"This covers the app."}}}' > "$RUNNER_TEMP/push.json"
+          while sleep 3; do xcrun simctl push "$UDID" io.github.app-store-pack.crumb "$RUNNER_TEMP/push.json" || true; done &
+          trap "kill $!" EXIT
+          if $asp shoot ../../.github/e2e/interrupted.json --simulator "$UDID" --out "$RUNNER_TEMP/interrupted" 2>&1 | tee "$RUNNER_TEMP/interrupted.log"; then
             echo "the take went on under a notification"; exit 1
           fi
           grep "a notification covered the screen" "$RUNNER_TEMP/interrupted.log"
