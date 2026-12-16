@@ -28,7 +28,8 @@ struct Main {
             run: runShoot),
         Command(
             name: "render", summary: "turn the page you designed into screenshots in every language and size",
-            usage: "asp render [page.html] [--locale en-US,zh-Hant] [--size iphone-6.3,iphone-6.9] [--out folder]",
+            usage:
+                "asp render [page.html] [--locale en-US,zh-Hant] [--size iphone-6.3,iphone-6.9] [--landscape] [--out folder]",
             run: runRender),
         Command(
             name: "check", summary: "check screenshots, previews and store text against Apple's requirements",

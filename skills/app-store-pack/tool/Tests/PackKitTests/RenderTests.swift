@@ -113,6 +113,34 @@ import UniformTypeIdentifiers
         }
     }
 
+    @Test func refusesWhatWouldDrawWrongly() async throws {
+        defer { try? FileManager.default.removeItem(at: pack) }
+        let render = Render(page: page, pack: pack)
+        try write(
+            "<p style=\"height:50px\">above</p><section data-shot=\"one\" style=\"height:80vh\"></section>", copy: [:])
+        await #expect(throws: PackError.self) {
+            _ = try await render.run(locale: "en-US", size: size, into: out)
+        }
+        // A wrapper is fine as long as each shot can be brought into the frame.
+        try write(
+            """
+            <main><section data-shot="one" style="background:#f00"></section>
+            <section data-shot="two" style="background:#00f"></section></main>
+            """, copy: [:])
+        let files = try await render.run(locale: "en-US", size: size, into: out).files
+        #expect(near(try color(of: files[0], x: 10, y: 300), [255, 0, 0]))
+        #expect(near(try color(of: files[1], x: 10, y: 300), [0, 0, 255]))
+
+        try write(
+            """
+            <style>@font-face { font-family: Nowhere; src: url(nowhere.woff2); }</style>
+            <section data-shot="one"><h1 data-copy="title" style="font-family:Nowhere"></h1></section>
+            """, copy: ["title": "Hello"])
+        await #expect(throws: PackError("the page uses files that cannot be read: the font Nowhere")) {
+            _ = try await render.run(locale: "en-US", size: size, into: out)
+        }
+    }
+
     @Test func findsTheLanguages() throws {
         defer { try? FileManager.default.removeItem(at: pack) }
         try write("", copy: [:])

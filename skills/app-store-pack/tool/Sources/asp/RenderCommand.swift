@@ -4,13 +4,15 @@ import PackKit
 
 @MainActor
 func runRender(_ words: [String]) async throws {
-    let arguments = try Arguments(words, options: ["locale", "size", "out"])
+    let arguments = try Arguments(words, options: ["locale", "size", "out"], flags: ["landscape"])
     let page = fileURL(arguments.positional.first ?? "AppStorePack/screenshots/index.html").standardizedFileURL
     let pack = page.deletingLastPathComponent().deletingLastPathComponent()
     let output = arguments["out"].map(fileURL) ?? pack.appending(path: "out")
     let specs = try AppleSpecs.load()
     let displays = try (arguments["size"] ?? "iphone-6.3,iphone-6.9").split(separator: ",").map { id in
-        guard let display = specs.screenshotClass(String(id)), let size = display.portrait.first else {
+        guard let display = specs.screenshotClass(String(id)),
+            let size = (arguments.has("landscape") ? display.landscapeSizes : display.portrait).first
+        else {
             let known = specs.screenshots.classes.map(\.id).joined(separator: ", ")
             throw PackError("unknown size \"\(id)\"; one of \(known)")
         }
@@ -30,8 +32,11 @@ func runRender(_ words: [String]) async throws {
             print("\(locale)  \(id)  \(size)  \(result.files.count) screenshots  \(folder.path)")
             print("  side by side: \(result.overview.path)")
             let refused = result.files.map { checkScreenshot($0, specs: specs) }.flatMap(\.errors)
-            for problem in result.problems.map(\.description) + refused { print("  FIX  \(problem)") }
-            failed = failed || !result.problems.isEmpty || !refused.isEmpty
+            let limit = specs.screenshots.maxPerSet
+            let tooMany = result.files.count > limit ? ["\(result.files.count) screenshots; Apple takes \(limit)"] : []
+            let problems = result.problems.map(\.description) + refused + tooMany
+            for problem in problems { print("  FIX  \(problem)") }
+            failed = failed || !problems.isEmpty
         }
     }
     if failed { exit(1) }

@@ -73,6 +73,7 @@ jobs:
         working-directory: examples/Crumb
         run: ../../skills/app-store-pack/scripts/asp check AppStorePack/takes/*/*/shots/*.png
       - name: The designed set renders from those takes
+        if: ${{ !cancelled() }}
         working-directory: examples/Crumb
         run: |
           ../../skills/app-store-pack/scripts/asp render

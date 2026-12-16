@@ -119,11 +119,15 @@ public final class Render {
             document.querySelectorAll("img[data-take]").forEach((e, i) => { e.src = pictures[i]; });
             const images = [...document.images];
             await Promise.all(images.map(i => i.decode().catch(() => {})));
+            // A font is only fetched once text asks for it, which may not have happened yet.
+            const missing = [];
+            await Promise.all([...document.fonts].map(f => f.load().catch(() => missing.push(`the font ${f.family}`))));
             await document.fonts.ready;
-            return images.filter(i => !i.naturalWidth).map(i => i.getAttribute("src")?.slice(0, 120) ?? "an image");
+            return images.filter(i => !i.naturalWidth).map(i => i.getAttribute("src")?.slice(0, 120) ?? "an image")
+              .concat(missing);
             """, arguments: ["locale": locale, "copy": copy, "pictures": pictures], contentWorld: .page)
         if let broken = broken as? [String], !broken.isEmpty {
-            throw PackError("the page shows pictures that cannot be read: \(broken.joined(separator: ", "))")
+            throw PackError("the page uses files that cannot be read: \(broken.joined(separator: ", "))")
         }
         return shots
     }
@@ -178,7 +182,7 @@ public final class Render {
                   box.bottom - frame.bottom);
                 if (over > 1) say(`"${key}" goes ${Math.round(over)} px past the edge`);
                 const size = parseFloat(getComputedStyle(e).fontSize);
-                if (size < innerWidth * 0.029) say(`"${key}" is set at ${Math.round(size)} px, too small to read in the store`);
+                if (size < Math.min(innerWidth, innerHeight) * 0.029) say(`"${key}" is set at ${Math.round(size)} px, too small to read in the store`);
               }
               texts.forEach((a, i) => texts.slice(i + 1).forEach(b => {
                 const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
@@ -197,9 +201,18 @@ public final class Render {
     // MARK: - Pictures
 
     private func picture(of view: WKWebView, at index: Int, size: PixelSize) async throws -> CGImage {
-        _ = try await view.callAsyncJavaScript(
-            "window.scrollTo(index * innerWidth, 0); await new Promise(r => setTimeout(r, 60)); return scrollX;",
-            arguments: ["index": index], contentWorld: .page)
+        let inPlace = try await view.callAsyncJavaScript(
+            """
+            const shot = document.querySelectorAll("[data-shot]")[index];
+            const before = shot.getBoundingClientRect();
+            window.scrollBy(before.left, before.top);
+            await new Promise(r => setTimeout(r, 60));
+            const now = shot.getBoundingClientRect();
+            return [now.left, now.top, now.width - innerWidth, now.height - innerHeight].every(d => Math.abs(d) < 1);
+            """, arguments: ["index": index], contentWorld: .page)
+        guard inPlace as? Bool == true else {
+            throw PackError("screenshot \(index + 1) does not fill its frame; put data-shot elements directly in body")
+        }
         let settings = WKSnapshotConfiguration()
         settings.rect = CGRect(x: 0, y: 0, width: size.width, height: size.height)
         settings.afterScreenUpdates = true

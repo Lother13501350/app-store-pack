@@ -42,7 +42,7 @@ phone on a gradient with a caption above it is what every other listing looks li
 ```
 
 Sections stand side by side in a row, so an element can run from one screenshot into the next. Size everything in
-`rem`, so one page serves every iPhone size. An iPad has another shape: give it `@media (min-aspect-ratio: 1/2)`.
+`rem`, so one page serves every iPhone size. An iPad has another shape: give it `@media (min-aspect-ratio: 2/3)`.
 
 Adjust type per language with `:lang(en)`. The fonts are those on this Mac; put others beside the page and load them
 with `@font-face`.
@@ -52,6 +52,7 @@ with `@font-face`.
 ```sh
 scripts/asp render                                   # every language, iphone-6.3 and iphone-6.9
 scripts/asp render --locale en-US --size iphone-6.3  # while designing
+scripts/asp render --landscape                       # for an app that is used sideways
 ```
 
 Files land in `AppStorePack/out/<locale>/screenshots/<size>/`, with `<size>-overview.png` beside them: the set in a
