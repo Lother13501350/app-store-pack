@@ -1,13 +1,34 @@
 ---
 name: app-store-pack
-description: Checks App Store screenshots, App Previews and store text against Apple's current requirements. Use when the user asks whether their App Store screenshots, preview video or listing text meet Apple's specs, or why App Store Connect refused a file.
+description: Operates an iOS app on the user's own iPhone or iPad while recording the screen, takes full-resolution screenshots, and checks App Store screenshots, App Previews and store text against Apple's current requirements. Use when the user wants footage or screenshots of their app for the App Store, or asks whether their listing files meet Apple's specs or why App Store Connect refused one.
 license: MIT
-compatibility: macOS 14 or later with Xcode 26 or later
+compatibility: macOS 14 or later with Xcode 26 or later; a USB cable to record a device
 ---
 
 # App Store pack
 
-`scripts/asp` is the tool. It builds itself the first time it runs.
+`scripts/asp` is the tool. It builds itself the first time it runs. Run it from the app's repository.
+
+## Record the app
+
+1. Run `scripts/asp doctor` and fix what it marks FIX with the user. Operating a device works over USB or the
+   network; recording its screen needs USB.
+2. Make sure the app is installed on the device and has believable content. If it needs an account or starts empty,
+   propose a demo mode: a launch argument, in debug builds only, that fills the app with made-up data and saves
+   nothing. Show the user what it will contain before adding it.
+3. Find the elements with `scripts/asp inspect <bundle id>`, then write a flow. Read
+   [references/flows.md](references/flows.md) first.
+4. Run `scripts/asp shoot <flow.json> --locale en-US`, once per language. Tell the user beforehand to keep the
+   device unlocked and not to touch it. The first time, the device asks for its passcode to allow UI automation and
+   macOS asks for the camera, because it treats a device's screen as one. Only the user can answer these.
+5. Look at the screenshots yourself before going on. Reshoot if a screen is empty, cut off, or in the wrong language.
+
+A take is left in `AppStorePack/takes/<flow>/<locale>/`: `recording.mov`, `shots/`, and `take.json` with the time of
+every mark.
+
+Use a simulator (`--simulator "iPhone 17"`) only when the user asks for one or there is no device.
+
+## Check files
 
 ```sh
 scripts/asp check <folder or files>   # every problem App Store Connect would refuse, and why
@@ -15,5 +36,10 @@ scripts/asp specs                     # the sizes Apple accepts
 scripts/asp specs --live              # compare them with Apple's pages right now
 ```
 
-Run `check` on the folder, then explain each error in the user's language and say how to fix it. Do not
-guess sizes or limits from memory; `asp specs` prints what Apple publishes, with the date it was checked.
+Explain each error in the user's language and say how to fix it. Do not guess sizes or limits from memory;
+`asp specs` prints what Apple publishes, with the date it was checked.
+
+## Never
+
+- Never submit anything to Apple. The user uploads the files.
+- Never put real people's data in a recording or a screenshot.
