@@ -8,6 +8,6 @@
     { "hold": 4 },
     { "wait": { "id": "receipt" } },
     { "tap": { "id": "tab-breakdown", "offset": [94, 0] } },
-    { "wait": { "id": "left" } }
+    { "wait": { "id": "week" } }
   ]
 }
