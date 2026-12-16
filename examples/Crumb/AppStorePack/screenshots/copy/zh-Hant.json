@@ -1,0 +1,17 @@
+{
+  "receipt": "整個月，\n一張收據。",
+  "receipt.name": "每筆花費",
+  "receipt.amount": "印成一行",
+  "till": "花了，\n就印出來。",
+  "till.name": "金額、類別",
+  "till.amount": "印好",
+  "barcode": "哪天花多，\n條碼就粗。",
+  "barcode.name": "一天",
+  "barcode.amount": "一條",
+  "breakdown": "錢去哪了，\n排給你看。",
+  "breakdown.name": "五種花費",
+  "breakdown.amount": "由多到少",
+  "week": "這週還能\n花多少？",
+  "week.name": "每週預算",
+  "week.amount": "160.00"
+}

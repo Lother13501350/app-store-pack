@@ -1,6 +1,6 @@
 ---
 name: app-store-pack
-description: Operates an iOS app on the user's own iPhone or iPad while recording the screen, takes full-resolution screenshots, and checks App Store screenshots, App Previews and store text against Apple's current requirements. Use when the user wants footage or screenshots of their app for the App Store, or asks whether their listing files meet Apple's specs or why App Store Connect refused one.
+description: Operates an iOS app on the user's own iPhone or iPad while recording the screen, designs App Store screenshots around the app's real interface in every language and size, and checks App Store screenshots, App Previews and store text against Apple's current requirements. Use when the user wants footage, screenshots or a designed screenshot set of their app for the App Store, or asks whether their listing files meet Apple's specs or why App Store Connect refused one.
 license: MIT
 compatibility: macOS 14 or later with Xcode 26 or later
 ---
@@ -27,6 +27,12 @@ A take is left in `AppStorePack/takes/<flow>/<locale>/`: `recording.mov` (native
 when the app has opened), `shots/`, and `take.json` with the time of every mark. Keep `AppStorePack/takes/` out of git.
 
 Use a simulator (`--simulator "iPhone 17"`) only when the user asks for one or there is no device.
+
+## Design the screenshots
+
+Read [references/screenshots.md](references/screenshots.md) first. In short: find what only this app has, tell it in
+about five claims, show the user the idea, then design a page for it and run `scripts/asp render`. Look at every
+picture yourself before showing the set.
 
 ## Check files
 

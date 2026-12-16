@@ -27,6 +27,10 @@ struct Main {
                 "asp shoot <flow.json> [--locale en-US] [--device name | --simulator name] [--no-video] [--out folder] [--team id]",
             run: runShoot),
         Command(
+            name: "render", summary: "turn the page you designed into screenshots in every language and size",
+            usage: "asp render [page.html] [--locale en-US,zh-Hant] [--size iphone-6.3,iphone-6.9] [--out folder]",
+            run: runRender),
+        Command(
             name: "check", summary: "check screenshots, previews and store text against Apple's requirements",
             usage: "asp check <folder or files…> [--json]", run: runCheck),
         Command(

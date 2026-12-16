@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Crumb on the App Store</title>
+<!--
+  The set is one receipt. Everything the app prints stays as it printed it: the pictures are parts of its own screens,
+  and every second line is set the way Crumb sets an entry, a name, a row of dots and an amount.
+  1rem is 10 pixels of a 1206 pixel wide screenshot.
+-->
+<style>
+  :root { --blue: #1a299e; --counter: #ffd445; --paper: #fbfbf6; font-size: calc(100vw / 120.6); }
+  body { font-family: -apple-system, "PingFang TC", sans-serif; -webkit-font-smoothing: antialiased; }
+  [data-shot] { color: var(--ink); background: var(--ground); }
+  .blue { --ground: var(--blue); --ink: var(--paper); }
+  .counter { --ground: var(--counter); --ink: var(--blue); }
+  .paper { --ground: var(--paper); --ink: var(--blue); }
+
+  h1 { position: absolute; z-index: 3; left: 8.4rem; top: 17rem; margin: 0; font-size: 19.6rem; line-height: 1.12;
+    font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }
+  :lang(en) h1 { font-size: 19rem; line-height: 1; letter-spacing: -0.045em; top: 18rem; }
+  .entry { position: absolute; z-index: 3; left: 8.8rem; right: 8.8rem; top: 66.5rem; display: flex; align-items: baseline;
+    gap: 1.8rem; font: 600 4.5rem/1.2 ui-monospace, "PingFang TC", monospace; }
+  :lang(en) .entry { top: 64rem; font-size: 4.2rem; }
+  .entry i { flex: 1; height: .5rem; opacity: .55;
+    background: radial-gradient(circle, currentColor .24rem, transparent .27rem) left center / 1.75rem .55rem repeat-x; }
+
+  img { display: block; }
+  .abs { position: absolute; }
+
+  /* 1: the month, still coming out of the printer */
+  .month { width: 93rem; left: 13.8rem; top: 81rem; padding-bottom: 30rem; background: var(--paper);
+    transform: rotate(-4deg); transform-origin: 50% 0; box-shadow: 0 3rem 9rem rgb(5 10 60 / .55); }
+  .month img { width: 100%; }
+  [data-shot=receipt] h1 { color: var(--counter); }
+
+  /* 2: the till, with the newest line on the paper that leaves it */
+  .till { width: 106rem; left: 7.3rem; top: 113.4rem; border-radius: 10.5rem; overflow: hidden; z-index: 2;
+    box-shadow: 0 3rem 8rem rgb(90 60 0 / .3); }
+  .till img { width: 100%; }
+  .slip { width: 90rem; left: 15.3rem; top: 83.4rem; z-index: 1; padding-top: 2.8rem; background: var(--paper);
+    --teeth: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 2.5rem 1.25rem repeat-x;
+    mask: var(--teeth), linear-gradient(#000 0 0) 0 1.2rem / 100% 100% no-repeat; }
+  .slip img { width: 100%; }
+  .slip::after { content: ""; position: absolute; left: 4rem; right: 4rem; bottom: 3.9rem; height: 6.6rem;
+    background: var(--counter); mix-blend-mode: multiply; }
+
+  /* 3: the app's barcode, a few metres tall */
+  .bars { left: 0; width: 100%; top: 84rem; height: 179rem; image-rendering: pixelated; object-fit: fill; }
+  /* A line starts at the bar of its own day. */
+  .day { right: 0; background: var(--counter); overflow: hidden; }
+  .day img { width: 100rem; mix-blend-mode: multiply; }
+
+  /* 4: the strips of paper, at the size of the shelf */
+  .strip { left: 0; border-radius: 0 6rem 6rem 0; transform-origin: 0 0; overflow: hidden; }
+
+  /* 5: what is left */
+  .phone { left: 10.3rem; top: 84rem; width: 100rem; padding: 2.6rem; box-sizing: border-box; border-radius: 16.4rem;
+    background: #0a0d24; box-shadow: 0 0 0 .5rem #4453c9, 0 5rem 12rem rgb(5 10 60 / .6); }
+  .phone img { width: 100%; border-radius: 13.8rem; }
+  .phone::after { content: ""; position: absolute; left: 50%; top: 5.9rem; width: 29.6rem; height: 8.7rem; margin-left: -14.8rem;
+    border-radius: 5rem; background: #000; }
+</style>
+
+<section data-shot="receipt" class="blue">
+  <h1 data-copy="receipt"></h1>
+  <p class="entry"><span data-copy="receipt.name"></span><i></i><span data-copy="receipt.amount"></span></p>
+  <div class="abs month"><img data-take="print-lunch/receipt" data-crop="78 232 1050 2022" alt=""></div>
+</section>
+
+<section data-shot="till" class="counter">
+  <h1 data-copy="till"></h1>
+  <p class="entry"><span data-copy="till.name"></span><i></i><span data-copy="till.amount"></span></p>
+  <div class="abs slip"><img data-take="print-lunch/printed" data-crop="78 1718 1050 316" alt=""></div>
+  <div class="abs till"><img data-take="print-lunch/till" data-crop="32 834 1142 1524" alt=""></div>
+</section>
+
+<section data-shot="barcode" class="paper">
+  <h1 data-copy="barcode"></h1>
+  <p class="entry"><span data-copy="barcode.name"></span><i></i><span data-copy="barcode.amount"></span></p>
+  <img class="abs bars" data-take="print-lunch/printed" data-crop="154 2272 553 20" alt="">
+  <div class="abs day" style="left:0;top:150rem"><img data-take="print-lunch/receipt" data-crop="118 653 950 96" alt=""></div>
+  <div class="abs day" style="left:20.1rem;top:182rem"><img data-take="print-lunch/receipt" data-crop="118 941 950 96" alt=""></div>
+</section>
+
+<section data-shot="breakdown" class="counter">
+  <h1 data-copy="breakdown"></h1>
+  <p class="entry"><span data-copy="breakdown.name"></span><i></i><span data-copy="breakdown.amount"></span></p>
+  <img class="abs" data-take="where-it-went/breakdown" data-crop="0 470 1206 1440" style="left:0;top:84rem;width:141rem" alt="">
+</section>
+
+<section data-shot="week" class="blue">
+  <h1 data-copy="week"></h1>
+  <p class="entry"><span data-copy="week.name"></span><i></i><span data-copy="week.amount"></span></p>
+  <div class="abs phone"><img data-take="where-it-went/week" alt=""></div>
+</section>
