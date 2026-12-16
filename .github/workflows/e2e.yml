@@ -57,7 +57,7 @@ jobs:
           takes = [json.load(open(f)) for f in glob.glob("AppStorePack/takes/*/*/take.json")]
           assert len(takes) == 4, takes
           for take in takes:
-              assert take["video"] == "recording.mov" and take["videoSize"]["width"] == 1206, take
+              assert take["video"] == "recording.mov" and take["videoSize"] == [1206, 2622], take
               assert "udid" not in json.dumps(take) and "name" not in take["device"], take["device"]
           PY
       - name: The screenshots are a size Apple accepts
