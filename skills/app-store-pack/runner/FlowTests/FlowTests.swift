@@ -40,6 +40,11 @@ final class FlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         app.launch()
         report("state", "launched")
+        // A video that floats before the first step is the person's own; one that comes later is the app's. Pushed off the
+        // side, it still leaves a handle on the app.
+        if springboard.windows["PIP-SBInteractionPassThroughView"].firstMatch.exists {
+            stop("a picture in picture video is over the app. Close it on the device and run this again", 1)
+        }
         for (number, step) in flow.steps.enumerated() {
             XCTContext.runActivity(named: "Step \(number + 1): \(step.kind)") { _ in
                 report("step", "\(number + 1)")
@@ -50,8 +55,8 @@ final class FlowTests: XCTestCase {
         report("state", "finished")
     }
 
-    /// Answers the alerts the flow expects, and stops at a notification or a floating video: they are the person's own,
-    /// and they would be in the recording. XCTest's own interruption handling doesn't watch over taps on coordinates.
+    /// Answers the alerts the flow expects, and stops at a notification: it is the person's own, and it would be in
+    /// the recording. XCTest's own interruption handling doesn't watch over taps on coordinates.
     @MainActor
     private func lookForInterruptions(_ number: Int) {
         if !alertButtons.isEmpty {
@@ -63,10 +68,6 @@ final class FlowTests: XCTestCase {
         }
         if springboard.descendants(matching: .any)["NotificationShortLookView"].firstMatch.exists {
             stop("a notification covered the screen. Turn on Do Not Disturb on the device and run this again", number)
-        }
-        // Pushed off the side, the video still leaves a handle on the app.
-        if springboard.windows["PIP-SBInteractionPassThroughView"].firstMatch.exists {
-            stop("a picture in picture video is over the app. Close it on the device and run this again", number)
         }
     }
 
