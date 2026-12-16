@@ -1,23 +1,32 @@
 // Records the screen of a USB-connected iPhone or iPad, from the same source QuickTime uses.
 //
-//   asp-recorder <out.mov> <log> <stop-file> [udid]
+//   asp-recorder <out.mov> <log> <stop-file> [udid] [owner-pid]
 //
 // `asp shoot` wraps this in a small app of its own, because macOS treats a device's screen as a camera and asks
 // for permission in the name of the app that is running. It writes one line per event to the log, and stops when
-// the stop file appears.
+// the stop file appears or the process that asked for the recording is gone.
 import AVFoundation
 import AppKit
 import CoreMediaIO
 
 let words = CommandLine.arguments
 guard words.count >= 4 else {
-    print("usage: asp-recorder <out.mov> <log> <stop-file> [udid]")
+    print("usage: asp-recorder <out.mov> <log> <stop-file> [udid] [owner-pid]")
     exit(64)
 }
 let output = URL(fileURLWithPath: words[1])
 let logURL = URL(fileURLWithPath: words[2])
 let stopFile = words[3]
 let wanted = words.count > 4 ? words[4].replacingOccurrences(of: "-", with: "").lowercased() : nil
+
+let owner = words.count > 5 ? pid_t(words[5]) : nil
+
+/// An interrupted `asp` cannot leave a stop file, and a recording nobody waits for would fill the disk.
+func shouldStop() -> Bool {
+    if FileManager.default.fileExists(atPath: stopFile) { return true }
+    guard let owner else { return false }
+    return kill(owner, 0) != 0 && errno == ESRCH
+}
 
 FileManager.default.createFile(atPath: logURL.path, contents: nil)
 let logFile = try FileHandle(forWritingTo: logURL)
@@ -130,7 +139,7 @@ let start = Date()
 log("START \(String(format: "%.3f", start.timeIntervalSince1970)) \(width)x\(height)")
 var tick = 0
 var received = first.count
-while !FileManager.default.fileExists(atPath: stopFile) {
+while !shouldStop() {
     let due = start.addingTimeInterval(Double(tick) / 60).timeIntervalSinceNow
     if due > 0 { Thread.sleep(forTimeInterval: due) }
     if let frame = latest.current, input.isReadyForMoreMediaData {

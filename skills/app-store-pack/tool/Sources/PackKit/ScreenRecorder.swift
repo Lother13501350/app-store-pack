@@ -80,7 +80,10 @@ public final class ScreenRecorder: @unchecked Sendable {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         // -W waits for the app to quit, so this process lives as long as the recording.
-        process.arguments = ["-n", "-W", "-g", app.path, "--args", output.path, log.path, stopFile.path, device.udid]
+        process.arguments = [
+            "-n", "-W", "-g", app.path, "--args", output.path, log.path, stopFile.path, device.udid, "\(getpid())",
+            "\(getpid())",
+        ]
         try process.run()
         self.process = process
 
