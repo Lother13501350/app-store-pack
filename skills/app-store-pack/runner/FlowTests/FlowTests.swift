@@ -27,15 +27,6 @@ final class FlowTests: XCTestCase {
         if let locale = environment["ASP_LOCALE"] {
             app.launchArguments += ["-AppleLocale", locale]
         }
-        if let buttons = flow.alertButtons, !buttons.isEmpty {
-            addUIInterruptionMonitor(withDescription: "system alert") { alert in
-                for label in buttons where alert.buttons[label].exists {
-                    alert.buttons[label].tap()
-                    return true
-                }
-                return false
-            }
-        }
 
         defer { attachEvents() }
         app.launch()
@@ -43,10 +34,21 @@ final class FlowTests: XCTestCase {
         for (number, step) in flow.steps.enumerated() {
             XCTContext.runActivity(named: "Step \(number + 1): \(step.kind)") { _ in
                 report("step", "\(number + 1)")
+                answerAlert(with: flow.alertButtons ?? [])
                 perform(step, number: number + 1)
             }
         }
         report("state", "finished")
+    }
+
+    /// The flow touches coordinates, which XCTest's own interruption handling doesn't watch over.
+    @MainActor
+    private func answerAlert(with buttons: [String]) {
+        guard !buttons.isEmpty else { return }
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        guard alert.exists, let label = buttons.first(where: { alert.buttons[$0].exists }) else { return }
+        alert.buttons[label].tap()
+        _ = alert.waitForNonExistence(timeout: 3)
     }
 
     @MainActor
@@ -73,8 +75,9 @@ final class FlowTests: XCTestCase {
         case .drag(let from, let to, let seconds):
             let start = point(at: from, number)
             let end = point(at: to, number)
+            let distance = hypot(end.screenPoint.x - start.screenPoint.x, end.screenPoint.y - start.screenPoint.y)
             start.press(
-                forDuration: 0.1, thenDragTo: end, withVelocity: XCUIGestureVelocity(400 / max(seconds, 0.1)),
+                forDuration: 0.1, thenDragTo: end, withVelocity: XCUIGestureVelocity(distance / max(seconds, 0.1)),
                 thenHoldForDuration: 0.1)
         case .wait(let target, let timeout):
             if !find(target).waitForExistence(timeout: timeout) {

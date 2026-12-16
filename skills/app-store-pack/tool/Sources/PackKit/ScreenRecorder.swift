@@ -49,13 +49,6 @@ public final class ScreenRecorder: @unchecked Sendable {
     // MARK: - Simulator
 
     private func startSimulator() throws -> Started {
-        // A clean status bar, as in Apple's own pictures.
-        try Shell.xcrun([
-            "simctl", "status_bar", device.udid, "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiMode",
-            "active",
-            "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--batteryState", "charged",
-            "--batteryLevel", "100",
-        ])
         FileManager.default.createFile(atPath: log.path, contents: nil)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")

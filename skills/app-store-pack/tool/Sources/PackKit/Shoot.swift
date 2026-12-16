@@ -29,11 +29,19 @@ public struct Shoot: Sendable {
 
         let folder = output.appending(path: flow.id).appending(path: locale ?? "default")
         let work = folder.appending(path: ".work")
+        // Whatever happens next, this folder must not describe an earlier run.
+        try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
 
         if device.kind == .simulator {
             let boot = try Shell.xcrun(["simctl", "bootstatus", device.udid, "-b"])
             guard boot.status == 0 else { throw PackError("the simulator did not start: \(boot.text)") }
+            // A clean status bar, as in Apple's own pictures.
+            try Shell.xcrun([
+                "simctl", "status_bar", device.udid, "override", "--time", "9:41", "--dataNetwork", "wifi",
+                "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4",
+                "--batteryState", "charged", "--batteryLevel", "100",
+            ])
         }
         say("preparing the runner for \(device.summary)")
         let runner = Runner(skillRoot: skillRoot, device: device, team: team)

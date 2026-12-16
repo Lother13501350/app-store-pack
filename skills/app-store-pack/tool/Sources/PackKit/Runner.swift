@@ -33,7 +33,11 @@ public struct Runner: Sendable {
         let key = try fingerprint()
         let folder = try Caches.folder("runner/\(key)")
         let products = folder.appending(path: "Build/Products")
-        if let ready = try? xctestrun(in: products) { return ready }
+        // Xcode writes the file before it has signed everything, so only a build that ended well counts.
+        let finished = folder.appending(path: ".finished")
+        if FileManager.default.fileExists(atPath: finished.path), let ready = try? xctestrun(in: products) {
+            return ready
+        }
 
         var arguments = [
             "build-for-testing", "-project", project.appending(path: "Runner.xcodeproj").path, "-scheme", "Runner",
@@ -55,7 +59,9 @@ public struct Runner: Sendable {
         guard output.status == 0 else {
             throw PackError("the runner did not build:\n" + Self.errors(in: output.text))
         }
-        return try xctestrun(in: products)
+        let built = try xctestrun(in: products)
+        try Data().write(to: finished)
+        return built
     }
 
     /// Runs a flow and returns the result bundle. Lines of output go to `onLine` as they come.
@@ -96,7 +102,9 @@ public struct Runner: Sendable {
         ]
         for file in sources { hash.update(data: try Data(contentsOf: file)) }
         let xcode = try Shell.xcrun(["xcodebuild", "-version"]).text
-        hash.update(data: Data("\(xcode)|\(device.kind.rawValue)|\(team ?? "")".utf8))
+        // A development profile lists the devices it was made for, so each device gets its own build.
+        let place = device.kind == .device ? device.udid : "simulator"
+        hash.update(data: Data("\(xcode)|\(place)|\(team ?? "")".utf8))
         return hash.finalize().prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
