@@ -328,7 +328,7 @@ private struct AnyKey: CodingKey {
 
 extension Decoder {
     /// A misspelt key is an error, not something to ignore: an agent wrote it and needs to hear about it.
-    fileprivate func refuseUnknownKeys(_ known: [String]) throws {
+    func refuseUnknownKeys(_ known: [String]) throws {
         let unknown = try container(keyedBy: AnyKey.self).allKeys.map(\.stringValue).filter { !known.contains($0) }
         guard unknown.isEmpty else {
             throw DecodingError.dataCorrupted(
@@ -337,4 +337,22 @@ extension Decoder {
             )
         }
     }
+}
+
+/// What is wrong in a file someone wrote, and where.
+public func explain(_ error: DecodingError) -> String {
+    let context: DecodingError.Context
+    switch error {
+    case .dataCorrupted(let found), .typeMismatch(_, let found), .valueNotFound(_, let found): context = found
+    case .keyNotFound(let key, let found):
+        return "\(place(found)) is missing \"\(key.stringValue)\""
+    @unknown default: return error.localizedDescription
+    }
+    return "\(place(context)): \(context.debugDescription)"
+}
+
+private func place(_ context: DecodingError.Context) -> String {
+    if context.codingPath.isEmpty { return "the file" }
+    return context.codingPath.map { $0.intValue.map { "[\($0 + 1)]" } ?? ".\($0.stringValue)" }.joined()
+        .trimmingCharacters(in: ["."])
 }

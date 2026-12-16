@@ -237,8 +237,8 @@ public func checkFolder(_ root: URL, specs: AppleSpecs) async throws -> [CheckRe
     for file in files {
         let path = file.standardizedFileURL.path
         let relative = path.hasPrefix(base) ? String(path.dropFirst(base.count)) : file.lastPathComponent
-        // Poster frames are references for the person; they are never uploaded.
-        if file.lastPathComponent.hasPrefix("poster") { continue }
+        // Poster frames and overviews are for the person to look at; they are never uploaded.
+        if file.lastPathComponent.hasPrefix("poster") || file.lastPathComponent.hasSuffix("-overview.png") { continue }
         guard var result = await checkFile(file, specs: specs) else { continue }
         result.file = relative
         results.append(result)
