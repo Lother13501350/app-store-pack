@@ -98,6 +98,8 @@ public struct AppleSpecs: Codable, Sendable {
     public var screenshots: Screenshots
     public var previews: Previews
     public var text: [TextLimit]
+    /// App Store Connect's codes for the languages a listing can be in.
+    public var locales: [String]
 
     public func screenshotClass(_ id: String) -> DisplayClass? {
         screenshots.classes.first { $0.id == id }

@@ -35,6 +35,9 @@ struct Main {
             name: "preview", summary: "cut an App Preview from your takes, in every language",
             usage: "asp preview [edit.json …] [--locale en-US,zh-Hant] [--out folder]", run: runPreview),
         Command(
+            name: "pack", summary: "gather it all in one folder, ready to look through and upload",
+            usage: "asp pack [AppStorePack] [--text fastlane/metadata] [--out folder]", run: runPack),
+        Command(
             name: "check", summary: "check screenshots, previews and store text against Apple's requirements",
             usage: "asp check <folder or files…> [--json]", run: runCheck),
         Command(

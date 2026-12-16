@@ -33,7 +33,7 @@ func runCheck(_ words: [String]) async throws {
     if results.contains(where: { !$0.passed }) { exit(1) }
 }
 
-private func printReport(_ results: [CheckResult]) {
+func printReport(_ results: [CheckResult]) {
     for result in results {
         let facts = result.facts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
         print("\(result.passed ? "ok  " : "FAIL") \(result.file)  [\(result.kind)] \(facts)")
