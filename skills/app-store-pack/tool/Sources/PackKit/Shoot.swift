@@ -88,6 +88,14 @@ public struct Shoot: Sendable {
         }
         let shots = try collect(files, into: folder)
 
+        guard !finished.stalled else {
+            let step =
+                events.last { $0.kind == "step" }.map { " after step \($0.name) began" } ?? " before the first step"
+            let advice =
+                device.connection == .network
+                ? "It was reached over the network, which can drop: connect it by USB" : "Unlock it, reconnect it"
+            throw PackError("\(device.name) stopped answering\(step). \(advice) and run this again")
+        }
         guard finished.status == 0 else {
             let reason = events.last { $0.kind == "failed" }?.name ?? Runner.errors(in: finished.text)
             let seen =

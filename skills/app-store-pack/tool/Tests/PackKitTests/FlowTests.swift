@@ -78,6 +78,22 @@ import Testing
     }
 }
 
+@Suite struct ShellTests {
+    @Test func endsAProgramThatGoesQuiet() throws {
+        let begin = Date()
+        let output = try Shell.run("/bin/sh", ["-c", "echo started; exec sleep 60"], silence: 1)
+        #expect(output.stalled)
+        #expect(output.text == "started\n")
+        #expect(-begin.timeIntervalSinceNow < 20)
+    }
+
+    @Test func leavesATalkativeProgramAlone() throws {
+        let output = try Shell.run("/bin/sh", ["-c", "for i in 1 2 3 4; do echo $i; sleep 0.6; done"], silence: 2)
+        #expect(!output.stalled)
+        #expect(output.status == 0)
+    }
+}
+
 @Suite struct DeviceTests {
     @Test func readsDevicectl() throws {
         let json = """

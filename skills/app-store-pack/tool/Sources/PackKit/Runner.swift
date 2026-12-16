@@ -81,7 +81,7 @@ public struct Runner: Sendable {
                 "-resultBundlePath", results.path, "-parallel-testing-enabled", "NO",
                 // Otherwise a failure collects minutes of device logs.
                 "-collect-test-diagnostics", "never",
-            ], environment: environment, onLine: onLine)
+            ], environment: environment, silence: 120 + (flow.steps.map(\.longest).max() ?? 0), onLine: onLine)
     }
 
     private func xctestrun(in products: URL) throws -> URL {

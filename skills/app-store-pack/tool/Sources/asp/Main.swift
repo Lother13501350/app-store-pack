@@ -38,6 +38,7 @@ struct Main {
     static func main() async {
         // Agents read this through a pipe, and must see a line when it is printed.
         setvbuf(stdout, nil, _IOLBF, 0)
+        Children.endWithThisProcess()
         var words = Array(CommandLine.arguments.dropFirst())
         guard let name = words.first, !["help", "--help", "-h"].contains(name) else {
             printHelp()

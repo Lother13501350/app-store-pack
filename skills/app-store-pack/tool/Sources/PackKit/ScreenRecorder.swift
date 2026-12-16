@@ -34,6 +34,7 @@ public final class ScreenRecorder: @unchecked Sendable {
         if device.kind == .simulator {
             process.interrupt()
             process.waitUntilExit()
+            Children.remove(process.processIdentifier)
         } else {
             FileManager.default.createFile(atPath: stopFile.path, contents: nil)
             process.waitUntilExit()
@@ -56,6 +57,7 @@ public final class ScreenRecorder: @unchecked Sendable {
         process.standardError = try FileHandle(forWritingTo: log)
         process.standardOutput = FileHandle.nullDevice
         try process.run()
+        Children.add(process.processIdentifier)
         self.process = process
         try wait(60, "the simulator did not start recording") {
             try lines().contains { $0.contains("Recording started") }
