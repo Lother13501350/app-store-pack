@@ -1,6 +1,6 @@
 ---
 name: app-store-pack
-description: Operates an iOS app on the user's own iPhone or iPad while recording the screen, designs App Store screenshots around the app's real interface in every language and size, and checks App Store screenshots, App Previews and store text against Apple's current requirements. Use when the user wants footage, screenshots or a designed screenshot set of their app for the App Store, or asks whether their listing files meet Apple's specs or why App Store Connect refused one.
+description: Operates an iOS app on the user's own iPhone or iPad while recording the screen, designs App Store screenshots around the app's real interface in every language and size, cuts App Previews from the recordings with designed captions, and checks App Store screenshots, App Previews and store text against Apple's current requirements. Use when the user wants footage, screenshots, a designed screenshot set or an App Preview video of their app for the App Store, or asks whether their listing files meet Apple's specs or why App Store Connect refused one.
 license: MIT
 compatibility: macOS 14 or later with Xcode 26 or later
 ---
@@ -33,6 +33,12 @@ Use a simulator (`--simulator "iPhone 17"`) only when the user asks for one or t
 Read [references/screenshots.md](references/screenshots.md) first. In short: find what only this app has, tell it in
 about five claims, show the user the idea, then design a page for it and run `scripts/asp render`. Look at every
 picture yourself before showing the set.
+
+## Cut the App Preview
+
+Read [references/previews.md](references/previews.md) first. In short: pick one thing a user gets done, show the user
+the list of shots and lines, then write the edit and its captions and run `scripts/asp preview`. Look at the overview
+in every language, then give the user the film to watch.
 
 ## Check files
 

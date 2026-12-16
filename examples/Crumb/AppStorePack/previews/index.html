@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Captions for Crumb's App Preview</title>
+<!--
+  Captions are made of what the app is made of: a strip that comes in from the left, like a kind of spending, and a slip
+  that comes out of a printer, line by line. 1rem is 10 pixels of an 886 pixel wide film.
+-->
+<style>
+  :root { --blue: #1a299e; --counter: #ffd445; --paper: #fbfbf6; font-size: calc(100vw / 88.6); }
+  body { font-family: -apple-system, "PingFang TC", sans-serif; -webkit-font-smoothing: antialiased; }
+  p { margin: 0; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }
+
+  .strip p { position: absolute; left: 0; top: var(--top); padding: 3.1rem 5rem 3.3rem 4.4rem; background: var(--blue);
+    color: var(--counter); border-radius: 0 3.4rem 3.4rem 0; font-size: 7.1rem; line-height: 1.1;
+    box-shadow: 0 1.4rem 3.6rem rgb(20 20 60 / .28);
+    animation: in .5s cubic-bezier(.2, .9, .25, 1) .1s both, out .22s ease-in calc(var(--length) - .22s) forwards; }
+  :lang(en) .strip p { font-size: 6.3rem; }
+  /* The film ends on this one, so it stays. */
+  .strip.last p { animation: in .5s cubic-bezier(.2, .9, .25, 1) .1s both; }
+  @keyframes in { from { transform: translateX(-110%); } }
+  @keyframes out { to { transform: translateX(-110%); } }
+
+  .slip div { position: absolute; left: 13.3rem; width: 62rem; top: 0; height: 55rem; padding: 18rem 0 0 5.4rem;
+    box-sizing: border-box; background: var(--blue); color: var(--counter);
+    --teeth: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 3.1rem 1.55rem repeat-x;
+    mask: var(--teeth), linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.5rem) no-repeat;
+    animation: print .62s steps(9, end) .1s both, tear .24s ease-in calc(var(--length) - .24s) forwards; }
+  .slip p { font-size: 11rem; line-height: 1.22; }
+  :lang(en) .slip p { font-size: 12rem; line-height: 1.08; letter-spacing: -0.03em; }
+  @keyframes print { from { transform: translateY(-100%); } }
+  @keyframes tear { to { transform: translateY(-100%); } }
+</style>
+
+<div data-caption="receipt" class="strip" style="--top: 112rem"><p data-copy="receipt"></p></div>
+<div data-caption="print" class="slip"><div><p data-copy="print"></p></div></div>
+<div data-caption="barcode" class="strip" style="--top: 70rem"><p data-copy="barcode"></p></div>
+<div data-caption="breakdown" class="strip" style="--top: 146rem"><p data-copy="breakdown"></p></div>
+<div data-caption="week" class="strip last" style="--top: 146rem"><p data-copy="week"></p></div>

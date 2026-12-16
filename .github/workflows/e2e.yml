@@ -78,6 +78,12 @@ jobs:
         run: |
           ../../skills/app-store-pack/scripts/asp render
           ../../skills/app-store-pack/scripts/asp check AppStorePack/out/*/screenshots/*/*.png
+      - name: The App Preview is cut from those takes
+        if: ${{ !cancelled() }}
+        working-directory: examples/Crumb
+        run: |
+          ../../skills/app-store-pack/scripts/asp preview
+          ../../skills/app-store-pack/scripts/asp check AppStorePack/out/*/previews/*.mp4
       - uses: actions/upload-artifact@v4
         if: always()
         with:

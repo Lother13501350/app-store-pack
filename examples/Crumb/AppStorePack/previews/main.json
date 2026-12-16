@@ -1,0 +1,13 @@
+{
+  "clips": [
+    { "take": "print-lunch", "from": "open-2.1", "to": "open", "caption": "receipt" },
+    { "take": "print-lunch", "from": "open", "to": "printed-1", "pause": 0.12, "speed": 1.35, "caption": "print",
+      "sounds": [{ "file": "sound/printer.m4a", "at": "printed-1.2", "volume": 0.7 }] },
+    { "take": "print-lunch", "from": "printed-1", "to": "printed+2", "pause": 1.4, "caption": "print" },
+    { "take": "print-lunch", "from": "end-3.5", "to": "end", "pause": 0.1, "hold": 2, "zoom": [1, 1.08], "focus": [0.5, 0.75], "caption": "barcode" },
+    { "take": "where-it-went", "from": "change after breakdown", "to": "week-0.5", "pause": 0, "hold": 1.7, "caption": "breakdown" },
+    { "take": "where-it-went", "from": "change after week", "to": "end", "pause": 0, "hold": 2.8, "caption": "week" }
+  ],
+  "poster": "printed",
+  "music": { "file": "sound/counter-service.m4a", "volume": 0.8 }
+}
