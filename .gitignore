@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+DerivedData/
+xcuserdata/
+*.xcresult
+*.xcuserstate
+# what a run leaves in a project
+AppStorePack/takes/
+AppStorePack/out/
