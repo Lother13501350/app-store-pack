@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Swift format
-        run: swift format lint --strict --recursive --configuration .swift-format skills/app-store-pack/tool
+        run: swift format lint --strict --recursive --configuration .swift-format skills/app-store-pack/tool skills/app-store-pack/runner examples
       - name: Shell scripts parse
         run: for f in $(git ls-files 'skills/**/scripts/*'); do sh -n "$f"; done
       - name: Skill front matter and links

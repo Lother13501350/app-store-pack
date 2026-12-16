@@ -1,0 +1,83 @@
+name: End to end
+
+# Operates and records the example app on a simulator, in the same way as on a real device.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["skills/**", "examples/**", ".github/e2e/**", ".github/workflows/e2e.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      SIMULATOR: iPhone 17
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the example app
+        working-directory: examples/Crumb
+        run: |
+          udid=$(xcrun simctl list devices available --json | python3 -I -c '
+          import json, os, sys
+          found = [d["udid"] for r, l in sorted(json.load(sys.stdin)["devices"].items()) if ".iOS-" in r for d in l if d["name"] == os.environ["SIMULATOR"]]
+          print(found[-1])')
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$udid" -b
+          xcodebuild build -quiet -project Crumb.xcodeproj -scheme Crumb -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/crumb" CODE_SIGNING_ALLOWED=NO
+          xcrun simctl install "$udid" "$RUNNER_TEMP/crumb/Build/Products/Debug-iphonesimulator/Crumb.app"
+      - name: Shoot every flow
+        working-directory: examples/Crumb
+        run: |
+          for locale in en-US zh-Hant; do
+            for flow in AppStorePack/flows/*.json; do
+              ../../skills/app-store-pack/scripts/asp shoot "$flow" --simulator "$UDID" --locale "$locale"
+            done
+          done
+      # A run takes long, so one failure should not hide the others.
+      - name: A notification stops a take
+        if: ${{ !cancelled() }}
+        shell: bash
+        working-directory: examples/Crumb
+        run: |
+          asp=../../skills/app-store-pack/scripts/asp
+          $asp shoot ../../.github/e2e/allow-notifications.json --simulator "$UDID" --no-video --out "$RUNNER_TEMP/allowed"
+          echo '{"aps":{"alert":{"title":"Interruption","body":"This covers the app."}}}' > "$RUNNER_TEMP/push.json"
+          while sleep 3; do xcrun simctl push "$UDID" io.github.app-store-pack.crumb "$RUNNER_TEMP/push.json" || true; done &
+          trap "kill $!" EXIT
+          if $asp shoot ../../.github/e2e/interrupted.json --simulator "$UDID" --out "$RUNNER_TEMP/interrupted" 2>&1 | tee "$RUNNER_TEMP/interrupted.log"; then
+            echo "the take went on under a notification"; exit 1
+          fi
+          grep "a notification covered the screen" "$RUNNER_TEMP/interrupted.log"
+      - name: The recordings are whole
+        if: ${{ !cancelled() }}
+        working-directory: examples/Crumb
+        run: |
+          python3 -I - <<'PY'
+          import glob, json
+          takes = [json.load(open(f)) for f in glob.glob("AppStorePack/takes/*/*/take.json")]
+          assert len(takes) == 4, takes
+          for take in takes:
+              assert take["video"] == "recording.mov" and take["videoSize"] == [1206, 2622], take
+              assert "udid" not in json.dumps(take) and "name" not in take["device"], take["device"]
+          PY
+      - name: The screenshots are a size Apple accepts
+        if: ${{ !cancelled() }}
+        working-directory: examples/Crumb
+        run: ../../skills/app-store-pack/scripts/asp check AppStorePack/takes/*/*/shots/*.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: takes
+          path: |
+            examples/Crumb/AppStorePack/takes
+            !**/attachments
+          include-hidden-files: true
+          retention-days: 7
