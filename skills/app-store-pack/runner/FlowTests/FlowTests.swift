@@ -36,7 +36,8 @@ final class FlowTests: XCTestCase {
         defer { attachEvents() }
         // Opened over another app, iOS would add a link back to that app to the status bar.
         XCUIDevice.shared.press(.home)
-        _ = springboard.wait(for: .runningForeground, timeout: 5)
+        // SpringBoard always counts as running, so there is nothing to wait for but the animation.
+        Thread.sleep(forTimeInterval: 1.5)
         app.launch()
         report("state", "launched")
         for (number, step) in flow.steps.enumerated() {
