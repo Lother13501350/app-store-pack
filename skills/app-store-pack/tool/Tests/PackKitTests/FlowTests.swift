@@ -124,6 +124,12 @@ import Testing
         #expect(ScreenRecorder.problem("SECOND 1 60", device: phone) == nil)
     }
 
+    @Test func explainsARefusedAutomation() {
+        let log = "FlowTests-Runner (1) encountered an error (Timed out while enabling automation mode.)"
+        #expect(Runner.errors(in: log).contains("passcode"))
+        #expect(Runner.errors(in: "noise\na.swift:1: error: bad\nnoise") == "a.swift:1: error: bad")
+    }
+
     @Test func recoversAttachmentNames() throws {
         let json = """
             [ { "attachments": [

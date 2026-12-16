@@ -73,6 +73,8 @@ public struct Runner: Sendable {
             [
                 "xcodebuild", "test-without-building", "-xctestrun", xctestrun.path, "-destination", destination,
                 "-resultBundlePath", results.path, "-parallel-testing-enabled", "NO",
+                // Otherwise a failure collects minutes of device logs.
+                "-collect-test-diagnostics", "never",
             ], environment: environment, onLine: onLine)
     }
 
@@ -100,9 +102,17 @@ public struct Runner: Sendable {
 
     /// The lines of an xcodebuild log worth reading.
     public static func errors(in log: String) -> String {
+        if log.contains("Timed out while enabling automation mode") {
+            return """
+                the device did not allow UI automation. Keep it unlocked with the screen on, run this again, and enter \
+                the passcode on the device when it asks to enable UI automation. Also check Settings → Developer → \
+                Enable UI Automation
+                """
+        }
         let lines = log.split(separator: "\n").map(String.init)
         let wanted = lines.filter {
-            $0.contains("error:") || $0.contains("requires a development team") || $0.contains("is locked")
+            $0.contains("error:") || $0.contains("encountered an error") || $0.contains("requires a development team")
+                || $0.contains("is locked")
         }
         var seen = Set<String>()
         let unique = wanted.filter { seen.insert($0).inserted }
