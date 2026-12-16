@@ -1,0 +1,36 @@
+name: Apple spec watch
+
+# Opens an issue when Apple's published sizes or limits no longer match apple-specs.json.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compare with Apple's pages
+        id: compare
+        run: |
+          set +e
+          skills/app-store-pack/scripts/asp specs --live | tee drift.txt
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Open an issue
+        if: steps.compare.outputs.status != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Apple's App Store specs changed"
+          open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          { echo "The weekly comparison found a difference:"; echo; echo '```'; cat drift.txt; echo '```'; } > body.md
+          if [ -n "$open" ]; then gh issue comment "$open" --body-file body.md
+          else gh issue create --title "$title" --body-file body.md; fi

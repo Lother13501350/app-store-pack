@@ -1,0 +1,23 @@
+name: Something went wrong
+description: A step failed, or App Store Connect refused a file
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The command or request, what you expected, and the message you got.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: macOS 27.0, Xcode 27.0, app-store-pack 0.1.0, iPhone 17 on iOS 27
+    validations:
+      required: true
+  - type: dropdown
+    id: framework
+    attributes:
+      label: What is the app made with?
+      options: [SwiftUI or UIKit, React Native or Expo, Flutter, .NET MAUI, Unity, Other]
