@@ -1,6 +1,6 @@
 ---
 name: app-store-pack
-description: Operates an iOS app on the user's own iPhone or iPad while recording the screen, designs App Store screenshots around the app's real interface in every language and size, cuts App Previews from the recordings with designed captions, and checks App Store screenshots, App Previews and store text against Apple's current requirements. Use when the user wants footage, screenshots, a designed screenshot set or an App Preview video of their app for the App Store, or asks whether their listing files meet Apple's specs or why App Store Connect refused one.
+description: Operates an iOS app on the user's own iPhone or iPad while recording the screen, designs App Store screenshots around the app's real interface in every language and size, cuts App Previews from the recordings with designed captions, checks it all against Apple's current requirements, and packs it in one folder ready to upload. Use when the user wants footage, screenshots, a designed screenshot set, an App Preview video or everything for an App Store listing of their app, or asks whether their listing files meet Apple's specs or why App Store Connect refused one.
 license: MIT
 compatibility: macOS 14 or later with Xcode 26 or later
 ---
@@ -8,6 +8,10 @@ compatibility: macOS 14 or later with Xcode 26 or later
 # App Store pack
 
 `scripts/asp` is the tool. It builds itself the first time it runs. Run it from the app's repository.
+
+Asked for the whole pack, go through the sections in order. Stop twice for the user: at the idea and lines of the
+screenshots, and at the shot list of the film. Everything lives in `AppStorePack/`: `flows/`, `screenshots/` and
+`previews/` are sources to keep in git; `takes/`, `out/` and `pack/` are made from them and belong in `.gitignore`.
 
 ## Record the app
 
@@ -24,7 +28,7 @@ compatibility: macOS 14 or later with Xcode 26 or later
 5. Look at the screenshots yourself before going on. Reshoot if a screen is empty, cut off, or in the wrong language.
 
 A take is left in `AppStorePack/takes/<flow>/<locale>/`: `recording.mov` (native size, 30 frames a second, starting
-when the app has opened), `shots/`, and `take.json` with the time of every mark. Keep `AppStorePack/takes/` out of git.
+when the app has opened), `shots/`, and `take.json` with the time of every mark.
 
 Use a simulator (`--simulator "iPhone 17"`) only when the user asks for one or there is no device.
 
@@ -55,6 +59,18 @@ Explain each error in the user's language and say how to fix it. Do not guess si
 
 `asp check` cannot see what a picture says. Before handing anything over, go through
 [references/review.md](references/review.md) with the pictures open, and tell the user what you found.
+
+## Pack it
+
+```sh
+scripts/asp pack                             # AppStorePack/pack/
+scripts/asp pack --text fastlane/metadata    # with the store text, one folder per language
+```
+
+The folder is laid out the way fastlane uploads it. It holds `index.html`, everything on one page, and `UPLOAD.md`, how
+to upload it by hand or with fastlane and which second to choose as each film's poster frame. Lines that start with
+`note` name what is missing in a language or older than its source; deal with them or tell the user. Give the user
+`index.html`, the steps in their language, and what the review found.
 
 ## Never
 

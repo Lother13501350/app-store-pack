@@ -7,3 +7,4 @@ xcuserdata/
 # what a run leaves in a project
 **/AppStorePack/takes/
 **/AppStorePack/out/
+**/AppStorePack/pack/

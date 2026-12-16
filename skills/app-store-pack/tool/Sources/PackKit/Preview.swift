@@ -23,6 +23,17 @@ public final class Preview {
         public var notes: [String]
     }
 
+    /// What the film itself doesn't hold, left beside it for the pack.
+    struct Facts: Codable {
+        var posterSeconds: Double
+
+        static func file(beside film: URL) -> URL { film.deletingPathExtension().appendingPathExtension("json") }
+
+        static func read(beside film: URL) -> Facts? {
+            (try? Data(contentsOf: file(beside: film))).flatMap { try? JSONDecoder().decode(Facts.self, from: $0) }
+        }
+    }
+
     private let file: URL
     private let pack: URL
     private let specs: AppleSpecs
@@ -114,10 +125,12 @@ public final class Preview {
         try await writer.finish()
         try? FileManager.default.removeItem(at: film)
         try FileManager.default.moveItem(at: part, to: film)
+        let facts = Facts(posterSeconds: Double(poster) / Footage.rate)
+        try JSONEncoder().encode(facts).write(to: Facts.file(beside: film))
         let overview = output.appending(path: "\(name)-overview.png")
         try write(try sheet(of: pictures), to: overview)
         return Result(
-            film: film, displayClass: display, seconds: seconds, posterSeconds: Double(poster) / Footage.rate,
+            film: film, displayClass: display, seconds: seconds, posterSeconds: facts.posterSeconds,
             overview: overview, problems: problems, notes: notes)
     }
 
