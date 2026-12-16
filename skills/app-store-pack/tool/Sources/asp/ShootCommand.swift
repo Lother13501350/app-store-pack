@@ -110,20 +110,3 @@ func runDoctor(_ words: [String]) async throws {
     print(ready ? "\nReady." : "\nFix the lines marked FIX, then run asp doctor again.")
     if !ready { exit(1) }
 }
-
-private func explain(_ error: DecodingError) -> String {
-    let context: DecodingError.Context
-    switch error {
-    case .dataCorrupted(let found), .typeMismatch(_, let found), .valueNotFound(_, let found): context = found
-    case .keyNotFound(let key, let found):
-        return "\(place(found)) is missing \"\(key.stringValue)\""
-    @unknown default: return error.localizedDescription
-    }
-    return "\(place(context)): \(context.debugDescription)"
-}
-
-private func place(_ context: DecodingError.Context) -> String {
-    if context.codingPath.isEmpty { return "the file" }
-    return context.codingPath.map { $0.intValue.map { "[\($0 + 1)]" } ?? ".\($0.stringValue)" }.joined()
-        .trimmingCharacters(in: ["."])
-}

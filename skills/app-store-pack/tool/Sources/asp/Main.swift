@@ -32,6 +32,9 @@ struct Main {
                 "asp render [page.html] [--locale en-US,zh-Hant] [--size iphone-6.3,iphone-6.9] [--landscape] [--out folder]",
             run: runRender),
         Command(
+            name: "preview", summary: "cut an App Preview from your takes, in every language",
+            usage: "asp preview [edit.json …] [--locale en-US,zh-Hant] [--out folder]", run: runPreview),
+        Command(
             name: "check", summary: "check screenshots, previews and store text against Apple's requirements",
             usage: "asp check <folder or files…> [--json]", run: runCheck),
         Command(

@@ -105,10 +105,11 @@ public enum Recording {
         }
         return PixelSize(Int(abs(shownSize.width).rounded()), Int(abs(shownSize.height).rounded()))
     }
+}
 
-    private static func explain(_ error: (any Error)?) -> String {
-        guard let error = error as NSError? else { return "unknown error" }
-        let cause = (error.userInfo[NSUnderlyingErrorKey] as? NSError).map { ", \($0.domain) \($0.code)" } ?? ""
-        return "\(error.localizedDescription) (\(error.domain) \(error.code)\(cause))"
-    }
+/// A system error with the codes that tell it apart from others with the same words.
+func explain(_ error: (any Error)?) -> String {
+    guard let error = error as NSError? else { return "unknown error" }
+    let cause = (error.userInfo[NSUnderlyingErrorKey] as? NSError).map { ", \($0.domain) \($0.code)" } ?? ""
+    return "\(error.localizedDescription) (\(error.domain) \(error.code)\(cause))"
 }
