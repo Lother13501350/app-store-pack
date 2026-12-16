@@ -1,0 +1,28 @@
+{
+  "id": "print-lunch",
+  "title": "Log a lunch and watch it print",
+  "bundleId": "io.github.app-store-pack.crumb",
+  "launch": { "arguments": ["-demo"] },
+  "steps": [
+    { "wait": { "id": "receipt" } },
+    { "hold": 1.2 },
+    { "shot": "receipt" },
+    { "mark": "open" },
+    { "tap": { "id": "add" } },
+    { "wait": { "id": "print" } },
+    { "hold": 0.6 },
+    { "tap": { "id": "kind-food" } },
+    { "tap": { "id": "key-1" } },
+    { "tap": { "id": "key-2" } },
+    { "tap": { "id": "key-8" } },
+    { "tap": { "id": "key-0" } },
+    { "hold": 0.8 },
+    { "shot": "till" },
+    { "mark": "amount" },
+    { "tap": { "id": "print" } },
+    { "waitGone": { "id": "print" } },
+    { "mark": "printed" },
+    { "hold": 2.5 },
+    { "shot": "printed" }
+  ]
+}

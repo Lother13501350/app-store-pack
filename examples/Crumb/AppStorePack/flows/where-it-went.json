@@ -1,0 +1,18 @@
+{
+  "id": "where-it-went",
+  "title": "See which kind of spending took the month, then what is left of the week",
+  "bundleId": "io.github.app-store-pack.crumb",
+  "launch": { "arguments": ["-demo"] },
+  "steps": [
+    { "wait": { "id": "receipt" } },
+    { "hold": 1 },
+    { "mark": "breakdown" },
+    { "tap": { "id": "tab-breakdown" } },
+    { "hold": 2.5 },
+    { "shot": "breakdown" },
+    { "mark": "week" },
+    { "tap": { "id": "tab-week" } },
+    { "hold": 2.5 },
+    { "shot": "week" }
+  ]
+}

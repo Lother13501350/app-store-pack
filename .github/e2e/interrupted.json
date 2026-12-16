@@ -1,0 +1,9 @@
+{
+  "id": "interrupted",
+  "title": "A notification arrives while another app is being recorded",
+  "bundleId": "com.apple.Preferences",
+  "steps": [
+    { "hold": 20 },
+    { "hold": 20 }
+  ]
+}
