@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 
@@ -64,17 +65,59 @@ import Testing
         return "some noise " + FlowEvent.prefix + String(decoding: try JSONEncoder().encode(event), as: UTF8.self)
     }
 
-    @Test func theSmallestDelayGivesTheClockOffset() throws {
+    @Test func momentsCountFromTheLaunch() throws {
         let log = EventLog()
-        // The device's clock is 100 s ahead; lines take 0.30, 0.05 and 0.40 s to arrive.
-        log.read(try line("a", at: 1100), arrival: 1000.30)
-        log.read(try line("b", at: 1101), arrival: 1001.05)
-        log.read(try line("c", at: 1102), arrival: 1002.40)
-        log.read("Test Case started", arrival: 1003)
-        #expect(abs(log.clockOffset - -99.95) < 0.001)
-        let moments = EventLog.moments(log.events, offset: log.clockOffset, start: 999)
-        #expect(moments.map(\.name) == ["a", "b", "c"])
-        #expect(abs(moments[1].time - 2.05) < 0.002)
+        log.read(try line("a", at: 1002.5))
+        log.read("Test Case started")
+        log.read(try line("b", at: 1004.0004))
+        #expect(log.events.map(\.name) == ["a", "b"])
+        let noise = [
+            FlowEvent(kind: "step", name: "1", time: 1001), FlowEvent(kind: "state", name: "launched", time: 1000),
+        ]
+        let moments = Take.moments(noise + log.events, from: 1000)
+        #expect(moments.map(\.name) == ["a", "b"])
+        #expect(moments.map(\.time) == [2.5, 4])
+    }
+}
+
+@Suite struct RecordingTests {
+    @Test func cutsOnTheAppAndFillsStillMoments() async throws {
+        let scratch = try Scratch()
+        let source = try scratch.file("source.mp4")
+        let output = try scratch.file("recording.mov")
+        // Ten frames a second stands in for a recording that skips what did not change.
+        try await writeVideo(PixelSize(886, 1920), seconds: 4, fps: 10, to: source)
+        let size = try await Recording.cut(source, from: 1.25, to: 5, into: output)
+        #expect(size == PixelSize(886, 1920))
+        let asset = AVURLAsset(url: output)
+        let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        #expect(abs(try await asset.load(.duration).seconds - 3.75) < 0.05)
+        #expect(abs(try await track.load(.nominalFrameRate) - 30) < 0.1)
+    }
+
+    @Test func refusesAnEmptyRange() async throws {
+        let scratch = try Scratch()
+        let source = try scratch.file("source.mp4")
+        try await writeVideo(PixelSize(320, 640), seconds: 1, fps: 10, to: source)
+        await #expect(throws: PackError.self) {
+            try await Recording.cut(source, from: 3, to: 2, into: scratch.file("out.mov"))
+        }
+    }
+
+    @Test func asksTheDeviceToRecord() throws {
+        let scratch = try Scratch()
+        let file = try scratch.file("Runner.xctestrun")
+        let plist: [String: Any] = [
+            "FlowTests": ["TestBundlePath": "__TESTHOST__/x", "SystemAttachmentLifetime": "deleteOnSuccess"],
+            "__xctestrun_metadata__": ["FormatVersion": 1],
+        ]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: file)
+        let copy = try Runner.settings(from: file, records: true)
+        #expect(copy.deletingLastPathComponent().path == file.deletingLastPathComponent().path)
+        let read = try PropertyListSerialization.propertyList(from: Data(contentsOf: copy), format: nil)
+        let target = (read as? [String: [String: Any]])?["FlowTests"]
+        #expect(target?["PreferredScreenCaptureFormat"] as? String == "screenRecording")
+        #expect(target?["SystemAttachmentLifetime"] as? String == "keepAlways")
     }
 }
 
@@ -127,19 +170,7 @@ import Testing
     }
 }
 
-@Suite struct RecorderTests {
-    let phone = Device(
-        kind: .device, udid: "A", name: "Desk phone", model: "iPhone 17", family: .iphone, system: nil, connection: .usb
-    )
-
-    @Test func readsTheRecordersLog() {
-        let started = ScreenRecorder.parseStart("START 1790000000.250 1206x2622")
-        #expect(started == .init(time: 1_790_000_000.25, size: PixelSize(1206, 2622)))
-        #expect(ScreenRecorder.parseStart("SECOND 1 60") == nil)
-        #expect(ScreenRecorder.problem("DENIED", device: phone)?.contains("Camera") == true)
-        #expect(ScreenRecorder.problem("SECOND 1 60", device: phone) == nil)
-    }
-
+@Suite struct ResultTests {
     @Test func explainsARefusedAutomation() {
         let log = "FlowTests-Runner (1) encountered an error (Timed out while enabling automation mode.)"
         #expect(Runner.errors(in: log).contains("passcode"))
@@ -150,9 +181,12 @@ import Testing
         let json = """
             [ { "attachments": [
               { "exportedFileName": "E1.png", "suggestedHumanReadableName": "shot-home_0_6E1B0C5A-1111-4222-8333-444455556666.png" },
-              { "exportedFileName": "E2.json", "suggestedHumanReadableName": "asp-events_0_6E1B0C5A-1111-4222-8333-444455556667.json" } ] } ]
+              { "exportedFileName": "E2.json", "suggestedHumanReadableName": "asp-events_0_6E1B0C5A-1111-4222-8333-444455556667.json" },
+              { "exportedFileName": "E3.mp4", "suggestedHumanReadableName": "Screen Recording.mp4", "timestamp": 1000.5 } ] } ]
             """
-        let files = try Attachments.parse(manifest: Data(json.utf8))
-        #expect(files == ["shot-home.png": "E1.png", "asp-events.json": "E2.json"])
+        let files = try Attachment.parse(manifest: Data(json.utf8))
+        #expect(files.map(\.name) == ["shot-home.png", "asp-events.json", "Screen Recording.mp4"])
+        #expect(files.map(\.isVideo) == [false, false, true])
+        #expect(files[2].time == 1000.5)
     }
 }

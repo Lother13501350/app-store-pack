@@ -2,7 +2,7 @@
 name: app-store-pack
 description: Operates an iOS app on the user's own iPhone or iPad while recording the screen, takes full-resolution screenshots, and checks App Store screenshots, App Previews and store text against Apple's current requirements. Use when the user wants footage or screenshots of their app for the App Store, or asks whether their listing files meet Apple's specs or why App Store Connect refused one.
 license: MIT
-compatibility: macOS 14 or later with Xcode 26 or later; a USB cable to record a device
+compatibility: macOS 14 or later with Xcode 26 or later
 ---
 
 # App Store pack
@@ -11,20 +11,20 @@ compatibility: macOS 14 or later with Xcode 26 or later; a USB cable to record a
 
 ## Record the app
 
-1. Run `scripts/asp doctor` and fix what it marks FIX with the user. Operating a device works over USB or the
-   network; recording its screen needs USB.
+1. Run `scripts/asp doctor` and fix what it marks FIX with the user. The device records its own screen, so both USB
+   and the network work; USB is the one that doesn't drop.
 2. Make sure the app is installed on the device and has believable content. If it needs an account or starts empty,
    propose a demo mode: a launch argument, in debug builds only, that fills the app with made-up data and saves
    nothing. Show the user what it will contain before adding it.
 3. Find the elements with `scripts/asp inspect <bundle id>`, then write a flow. Read
    [references/flows.md](references/flows.md) first.
-4. Run `scripts/asp shoot <flow.json> --locale en-US`, once per language. Tell the user beforehand to keep the
-   device unlocked and not to touch it. The first time, the device asks for its passcode to allow UI automation and
-   macOS asks for the camera, because it treats a device's screen as one. Only the user can answer these.
+4. Run `scripts/asp shoot <flow.json> --locale en-US`, once per language. Tell the user beforehand to turn on
+   Do Not Disturb, keep the device unlocked and not touch it: a notification stops the take. The first time, the
+   device asks for its passcode to allow UI automation, and only the user can enter it.
 5. Look at the screenshots yourself before going on. Reshoot if a screen is empty, cut off, or in the wrong language.
 
-A take is left in `AppStorePack/takes/<flow>/<locale>/`: `recording.mov`, `shots/`, and `take.json` with the time of
-every mark.
+A take is left in `AppStorePack/takes/<flow>/<locale>/`: `recording.mov` (native size, 30 frames a second, starting
+when the app has opened), `shots/`, and `take.json` with the time of every mark. Keep `AppStorePack/takes/` out of git.
 
 Use a simulator (`--simulator "iPhone 17"`) only when the user asks for one or there is no device.
 

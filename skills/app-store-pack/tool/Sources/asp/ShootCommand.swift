@@ -45,7 +45,7 @@ func runShoot(_ words: [String]) async throws {
         flow: flow, device: device, locale: arguments["locale"], recordsVideo: !arguments.has("no-video"),
         team: try team(arguments, for: device), skillRoot: skillRoot(),
         output: fileURL(arguments["out"] ?? "AppStorePack/takes"))
-    let (take, folder) = try shoot.run { print($0) }
+    let (take, folder) = try await shoot.run { print($0) }
     print("\nTake: \(folder.path)")
     if let video = take.video { print("  \(video) \(take.videoSize?.description ?? "")") }
     for shot in take.shots { print("  \(shot)") }
@@ -68,7 +68,7 @@ func runInspect(_ words: [String]) async throws {
         flow: flow, device: device, locale: arguments["locale"], recordsVideo: false,
         team: try team(arguments, for: device),
         skillRoot: skillRoot(), output: fileURL(arguments["out"] ?? "AppStorePack/takes"))
-    let (_, folder) = try shoot.run { print($0) }
+    let (_, folder) = try await shoot.run { print($0) }
     print("\nElements: \(folder.path)/inspect-screen.txt\nPicture:  \(folder.path)/inspect-screen.png")
 }
 
@@ -92,15 +92,15 @@ func runDoctor(_ words: [String]) async throws {
     let devices = try Devices.physical()
     for device in devices {
         switch device.connection {
-        case .usb: line(true, "\(device.summary) on USB: can be operated and recorded")
-        case .network: print("--   \(device.summary) on the network: can be operated; connect it by USB to record it")
+        case .usb: line(true, "\(device.summary) on USB")
+        case .network: line(true, "\(device.summary) on the network; if it drops out, connect it by USB")
         case .none: print("--   \(device.summary) is not connected")
         }
     }
-    if !devices.contains(where: { $0.connection == .usb }) {
+    if !devices.contains(where: { $0.connection != .none }) {
         line(
-            false, "No iPhone or iPad on USB",
-            "Connect one, unlock it, tap Trust, and turn on Settings → Privacy & Security → Developer Mode")
+            false, "No iPhone or iPad is connected",
+            "Connect one by USB, unlock it, tap Trust, and turn on Settings → Privacy & Security → Developer Mode")
     }
     let home = FileManager.default.homeDirectoryForCurrentUser
     let free =

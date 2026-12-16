@@ -4,6 +4,10 @@ import SwiftUI
 struct CrumbApp: App {
     @State private var ledger = Ledger.launched()
 
+    #if DEBUG
+        init() { if ProcessInfo.processInfo.arguments.contains("-notify") { Interruption.shared.schedule() } }
+    #endif
+
     var body: some Scene {
         WindowGroup { RootView().environment(ledger) }
     }

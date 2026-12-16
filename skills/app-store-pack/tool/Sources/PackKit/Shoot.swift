@@ -1,6 +1,6 @@
 import Foundation
 
-/// Runs a flow once, recording the screen, and leaves a take behind.
+/// Runs a flow once while the device records its own screen, and leaves a take behind.
 public struct Shoot: Sendable {
     public var flow: Flow
     public var device: Device
@@ -23,7 +23,26 @@ public struct Shoot: Sendable {
         self.output = output
     }
 
-    public func run(say: @escaping @Sendable (String) -> Void) throws -> (take: Take, folder: URL) {
+    /// The connection to the device failed, not the flow.
+    private struct Lost: Error { var what: String }
+
+    public func run(say: @escaping @Sendable (String) -> Void) async throws -> (take: Take, folder: URL) {
+        do {
+            return try await runOnce(say: say)
+        } catch let lost as Lost {
+            say("\(device.name) \(lost.what); trying once more")
+        }
+        do {
+            return try await runOnce(say: say)
+        } catch let lost as Lost {
+            let advice =
+                device.connection == .network
+                ? "It was reached over the network, which can drop: connect it by USB" : "Unlock it, reconnect it"
+            throw PackError("\(device.name) \(lost.what), twice. \(advice) and run this again")
+        }
+    }
+
+    private func runOnce(say: @escaping @Sendable (String) -> Void) async throws -> (take: Take, folder: URL) {
         let problems = flow.problems
         guard problems.isEmpty else { throw PackError("the flow has problems:\n" + problems.joined(separator: "\n")) }
 
@@ -32,6 +51,10 @@ public struct Shoot: Sendable {
         // Whatever happens next, this folder must not describe an earlier run.
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        let results = work.appending(path: "result.xcresult")
+        let attached = work.appending(path: "attachments")
+        // However this ends, the uncut recording must not stay: it shows the person's home screen.
+        defer { for leftover in [results, attached] { try? FileManager.default.removeItem(at: leftover) } }
 
         if device.kind == .simulator {
             let boot = try Shell.xcrun(["simctl", "bootstatus", device.udid, "-b"])
@@ -49,77 +72,73 @@ public struct Shoot: Sendable {
         let runner = Runner(skillRoot: skillRoot, device: device, team: team)
         let xctestrun = try runner.build()
 
-        let video = folder.appending(path: "recording.mov")
-        let recorder = recordsVideo ? ScreenRecorder(device: device, output: video, work: work) : nil
-        let started = try recorder?.start {
-            say("macOS is asking for the camera: choose Allow (a device's screen counts as a camera)")
-        }
-        if recorder != nil { say("recording") }
-
         let log = EventLog()
         let count = flow.steps.count
         let steps = flow.steps
-        let results = work.appending(path: "result.xcresult")
-        let output = Result {
-            try runner.run(
-                flow, language: locale, locale: locale?.replacingOccurrences(of: "-", with: "_"), with: xctestrun,
-                results: results
-            ) { line in
-                guard let event = log.read(line) else { return }
-                switch event.kind {
-                case "step":
-                    if let number = Int(event.name) { say("step \(number) of \(count): \(steps[number - 1].kind)") }
-                case "failed": say(event.name)
-                default: break
-                }
+        let finished = try runner.run(
+            flow, language: locale, locale: locale?.replacingOccurrences(of: "-", with: "_"), records: recordsVideo,
+            with: xctestrun, results: results
+        ) { line in
+            guard let event = log.read(line) else { return }
+            switch event.kind {
+            case "step":
+                if let number = Int(event.name) { say("step \(number) of \(count): \(steps[number - 1].kind)") }
+            case "failed": say(event.name)
+            default: break
             }
         }
-        try recorder?.stop()
-        let finished = try output.get()
         try Data(finished.text.utf8).write(to: work.appending(path: "xcodebuild.log"))
 
-        let files = (try? Attachments.export(from: results, to: work.appending(path: "attachments"))) ?? [:]
+        let files = (try? Attachment.export(from: results, to: attached)) ?? []
         var events = log.events
-        if let file = files[FlowEvent.attachment],
-            let all = try? JSONDecoder().decode([FlowEvent].self, from: Data(contentsOf: file))
+        if let file = files.first(where: { $0.name == FlowEvent.attachment })?.file,
+            let all = try? JSONDecoder().decode(
+                [FlowEvent].self, from: Data(contentsOf: attached.appending(path: file)))
         {
             // The attachment is complete even when a line of output went missing.
             events = all
         }
-        let shots = try collect(files, into: folder)
+        let shots = try collect(files, from: attached, into: folder)
 
         guard !finished.stalled else {
             let step =
                 events.last { $0.kind == "step" }.map { " after step \($0.name) began" } ?? " before the first step"
-            let advice =
-                device.connection == .network
-                ? "It was reached over the network, which can drop: connect it by USB" : "Unlock it, reconnect it"
-            throw PackError("\(device.name) stopped answering\(step). \(advice) and run this again")
+            throw Lost(what: "stopped answering\(step)")
         }
         guard finished.status == 0 else {
             let reason = events.last { $0.kind == "failed" }?.name ?? Runner.errors(in: finished.text)
             let seen =
-                files.keys.contains("inspect-failure.txt")
+                files.contains { $0.name == "inspect-failure.txt" }
                 ? "\nWhat was on screen: \(folder.path)/inspect-failure.txt and .png" : ""
             throw PackError("the flow stopped: \(reason)\(seen)")
         }
-        let start = started?.time ?? events.first.map { $0.time + log.clockOffset } ?? 0
-        let take = Take(
-            flow: flow.id, locale: locale, device: device, recordedAt: Date(),
-            video: recorder == nil ? nil : video.lastPathComponent,
-            videoSize: started?.size, shots: shots,
-            moments: EventLog.moments(events, offset: log.clockOffset, start: start))
+        guard let launched = events.first(where: { $0.kind == "state" && $0.name == "launched" })?.time,
+            let ended = events.last?.time
+        else { throw PackError("the runner did not report what it did; the log is \(work.path)/xcodebuild.log") }
+        var take = Take(
+            flow: flow.id, locale: locale, device: Take.Source(device), recordedAt: Date(), shots: shots,
+            moments: Take.moments(events, from: launched))
+        if recordsVideo {
+            guard let source = files.first(where: \.isVideo), let began = source.time else {
+                throw Lost(what: "could not send its recording")
+            }
+            say("cutting the recording")
+            take.video = "recording.mov"
+            take.videoSize = try await Recording.cut(
+                attached.appending(path: source.file), from: launched - began, to: ended - began,
+                into: folder.appending(path: "recording.mov"))
+        }
         try take.write(to: folder)
-        try? FileManager.default.removeItem(at: results)
         return (take, folder)
     }
 
     /// Moves screenshots and element trees next to the take.
-    private func collect(_ files: [String: URL], into folder: URL) throws -> [String] {
+    private func collect(_ files: [Attachment], from source: URL, into folder: URL) throws -> [String] {
         let shots = folder.appending(path: "shots")
         try? FileManager.default.removeItem(at: shots)
         var names: [String] = []
-        for (name, file) in files.sorted(by: { $0.key < $1.key }) {
+        for attachment in files.sorted(by: { $0.name < $1.name }) {
+            let name = attachment.name
             let target: URL
             if name.hasPrefix("shot-") {
                 try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
@@ -132,7 +151,7 @@ public struct Shoot: Sendable {
                 continue
             }
             try? FileManager.default.removeItem(at: target)
-            try FileManager.default.copyItem(at: file, to: target)
+            try FileManager.default.copyItem(at: source.appending(path: attachment.file), to: target)
         }
         return names
     }

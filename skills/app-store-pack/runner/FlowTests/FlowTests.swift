@@ -6,6 +6,8 @@ import XCTest
 final class FlowTests: XCTestCase {
     private var app: XCUIApplication!
     private var events: [FlowEvent] = []
+    private var alertButtons: [String] = []
+    private var springboard: XCUIApplication!
 
     override func setUp() {
         super.setUp()
@@ -18,6 +20,7 @@ final class FlowTests: XCTestCase {
         let data = try XCTUnwrap(environment["ASP_FLOW"].flatMap { Data(base64Encoded: $0) }, "no flow was passed in")
         let flow = try JSONDecoder().decode(Flow.self, from: data)
 
+        springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         app = XCUIApplication(bundleIdentifier: flow.bundleID)
         app.launchArguments = flow.launch?.arguments ?? []
         app.launchEnvironment = flow.launch?.environment ?? [:]
@@ -28,27 +31,38 @@ final class FlowTests: XCTestCase {
             app.launchArguments += ["-AppleLocale", locale]
         }
 
+        alertButtons = flow.alertButtons ?? []
+
         defer { attachEvents() }
+        // Opened over another app, iOS would add a link back to that app to the status bar.
+        XCUIDevice.shared.press(.home)
+        _ = springboard.wait(for: .runningForeground, timeout: 5)
         app.launch()
         report("state", "launched")
         for (number, step) in flow.steps.enumerated() {
             XCTContext.runActivity(named: "Step \(number + 1): \(step.kind)") { _ in
                 report("step", "\(number + 1)")
-                answerAlert(with: flow.alertButtons ?? [])
+                lookForInterruptions(number + 1)
                 perform(step, number: number + 1)
             }
         }
         report("state", "finished")
     }
 
-    /// The flow touches coordinates, which XCTest's own interruption handling doesn't watch over.
+    /// Answers the alerts the flow expects, and stops at a notification: it is the person's own, and it would be in
+    /// the recording. XCTest's own interruption handling doesn't watch over taps on coordinates.
     @MainActor
-    private func answerAlert(with buttons: [String]) {
-        guard !buttons.isEmpty else { return }
-        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        guard alert.exists, let label = buttons.first(where: { alert.buttons[$0].exists }) else { return }
-        alert.buttons[label].tap()
-        _ = alert.waitForNonExistence(timeout: 3)
+    private func lookForInterruptions(_ number: Int) {
+        if !alertButtons.isEmpty {
+            let alert = springboard.alerts.firstMatch
+            if alert.exists, let label = alertButtons.first(where: { alert.buttons[$0].exists }) {
+                alert.buttons[label].tap()
+                _ = alert.waitForNonExistence(timeout: 3)
+            }
+        }
+        if springboard.descendants(matching: .any)["NotificationShortLookView"].firstMatch.exists {
+            stop("a notification covered the screen. Turn on Do Not Disturb on the device and run this again", number)
+        }
     }
 
     @MainActor
@@ -87,7 +101,12 @@ final class FlowTests: XCTestCase {
             if !find(target).waitForNonExistence(timeout: timeout) {
                 stop("\(describe(target)) was still there after \(timeout) s", number)
             }
-        case .hold(let seconds): Thread.sleep(forTimeInterval: seconds)
+        case .hold(let seconds):
+            let end = Date().addingTimeInterval(seconds)
+            while end.timeIntervalSinceNow > 0 {
+                Thread.sleep(forTimeInterval: min(1, end.timeIntervalSinceNow))
+                lookForInterruptions(number)
+            }
         case .mark(let name): report("mark", name)
         case .shot(let name):
             report("shot", name)

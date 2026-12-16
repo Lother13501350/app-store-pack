@@ -1,0 +1,11 @@
+{
+  "id": "interrupted",
+  "title": "A notification arrives while the app is being recorded",
+  "bundleId": "io.github.app-store-pack.crumb",
+  "launch": { "arguments": ["-demo", "-notify"] },
+  "alertButtons": ["Allow"],
+  "steps": [
+    { "wait": { "id": "receipt" } },
+    { "hold": 15 }
+  ]
+}

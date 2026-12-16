@@ -5,13 +5,25 @@ public struct Take: Codable, Equatable, Sendable {
     public struct Moment: Codable, Equatable, Sendable {
         public var kind: String
         public var name: String
-        /// Seconds from the start of the recording, or from the launch when there is none.
+        /// Seconds from the start of the recording, which is when the app had opened.
         public var time: Double
+    }
+
+    /// What it was recorded on. Not which one: a device's name is often its owner's.
+    public struct Source: Codable, Equatable, Sendable {
+        public var kind: Device.Kind
+        public var family: DeviceFamily
+        public var model: String
+        public var system: String?
+
+        init(_ device: Device) {
+            (kind, family, model, system) = (device.kind, device.family, device.model, device.system)
+        }
     }
 
     public var flow: String
     public var locale: String?
-    public var device: Device
+    public var device: Source
     public var recordedAt: Date
     public var video: String?
     public var videoSize: PixelSize?
@@ -38,37 +50,32 @@ public struct Take: Codable, Equatable, Sendable {
     }
 }
 
-/// Collects the runner's events as they arrive, and works out how far the device's clock is from this Mac's.
-///
-/// An event reaches the Mac a little after it happened. The smallest gap seen between sending and arriving is the
-/// clocks' difference plus the shortest delay, which is close enough to cut a video by.
+/// Collects the runner's events as they arrive.
 public final class EventLog: @unchecked Sendable {
     private let lock = NSLock()
-    private var received: [(event: FlowEvent, arrival: Double)] = []
+    private var received: [FlowEvent] = []
 
     public init() {}
 
     /// Returns the event when the line carries one.
     @discardableResult
-    public func read(_ line: String, arrival: Double = Date().timeIntervalSince1970) -> FlowEvent? {
+    public func read(_ line: String) -> FlowEvent? {
         guard let start = line.range(of: FlowEvent.prefix),
             let event = try? JSONDecoder().decode(FlowEvent.self, from: Data(line[start.upperBound...].utf8))
         else { return nil }
-        lock.withLock { received.append((event, arrival)) }
+        lock.withLock { received.append(event) }
         return event
     }
 
-    /// Mac time minus device time.
-    public var clockOffset: Double {
-        lock.withLock { received.map { $0.arrival - $0.event.time }.min() ?? 0 }
-    }
+    public var events: [FlowEvent] { lock.withLock { received } }
+}
 
-    public var events: [FlowEvent] { lock.withLock { received.map(\.event) } }
-
-    /// The events on the recording's clock.
-    public static func moments(_ events: [FlowEvent], offset: Double, start: Double) -> [Take.Moment] {
-        events.filter { $0.kind != "step" }.map {
-            Take.Moment(kind: $0.kind, name: $0.name, time: (($0.time + offset - start) * 1000).rounded() / 1000)
+extension Take {
+    /// The events worth keeping, in seconds from the start of the recording. Everything that happened on the device,
+    /// the recording included, carries the device's own time, so no two clocks have to be compared.
+    static func moments(_ events: [FlowEvent], from start: Double) -> [Moment] {
+        events.filter { $0.kind != "step" && $0.kind != "state" }.map {
+            Moment(kind: $0.kind, name: $0.name, time: (($0.time - start) * 1000).rounded() / 1000)
         }
     }
 }

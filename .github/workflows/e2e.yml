@@ -1,7 +1,6 @@
 name: End to end
 
-# Operates and records the example app on a simulator. The same code drives a real device, where only the
-# recorder differs.
+# Operates and records the example app on a simulator, in the same way as on a real device.
 on:
   push:
     branches: [main]
@@ -42,6 +41,25 @@ jobs:
               ../../skills/app-store-pack/scripts/asp shoot "$flow" --simulator "$UDID" --locale "$locale"
             done
           done
+      - name: A notification stops a take
+        shell: bash
+        working-directory: examples/Crumb
+        run: |
+          if ../../skills/app-store-pack/scripts/asp shoot ../../.github/e2e/interrupted.json --simulator "$UDID" 2>&1 | tee "$RUNNER_TEMP/interrupted.log"; then
+            echo "the take went on under a notification"; exit 1
+          fi
+          grep "a notification covered the screen" "$RUNNER_TEMP/interrupted.log"
+      - name: The recordings are whole
+        working-directory: examples/Crumb
+        run: |
+          python3 -I - <<'PY'
+          import glob, json
+          takes = [json.load(open(f)) for f in glob.glob("AppStorePack/takes/*/*/take.json")]
+          assert len(takes) == 4, takes
+          for take in takes:
+              assert take["video"] == "recording.mov" and take["videoSize"]["width"] == 1206, take
+              assert "udid" not in json.dumps(take) and "name" not in take["device"], take["device"]
+          PY
       - name: The screenshots are a size Apple accepts
         working-directory: examples/Crumb
         run: ../../skills/app-store-pack/scripts/asp check AppStorePack/takes/*/*/shots/*.png

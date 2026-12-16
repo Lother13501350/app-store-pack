@@ -12,11 +12,13 @@
 		4A98B6CD95AD5DA013BEEC4C /* ReceiptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9617B2E55723FB8304033794 /* ReceiptView.swift */; };
 		88EBA4F16FEDE23D9032D292 /* Ledger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42D64A026853076723805715 /* Ledger.swift */; };
 		91813F7BE12DD393D565EDDC /* OtherViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696FFCB6DDEC0C5670CC3BAD /* OtherViews.swift */; };
+		AF85711F4A1A1E201F101A91 /* Interruption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A6E545721DB2DC66BAC94AD /* Interruption.swift */; };
 		CEDFEDDB7086BA7FA3267656 /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1AE65AAEE1F194FCE302E3 /* Demo.swift */; };
 		E90C5FEAA4D120E05448B986 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1EBFC287052D3B598A93D6D0 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		0A6E545721DB2DC66BAC94AD /* Interruption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Interruption.swift; sourceTree = "<group>"; };
 		1EBFC287052D3B598A93D6D0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		42D64A026853076723805715 /* Ledger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ledger.swift; sourceTree = "<group>"; };
 		5D1AE65AAEE1F194FCE302E3 /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
@@ -42,6 +44,7 @@
 				1EBFC287052D3B598A93D6D0 /* Assets.xcassets */,
 				A55372A23A4FE19D526E423C /* CrumbApp.swift */,
 				5D1AE65AAEE1F194FCE302E3 /* Demo.swift */,
+				0A6E545721DB2DC66BAC94AD /* Interruption.swift */,
 				42D64A026853076723805715 /* Ledger.swift */,
 				8D127F880203CC5E8B751A69 /* Localizable.xcstrings */,
 				696FFCB6DDEC0C5670CC3BAD /* OtherViews.swift */,
@@ -132,6 +135,7 @@
 			files = (
 				10DECE2A63088BCB677966A0 /* CrumbApp.swift in Sources */,
 				CEDFEDDB7086BA7FA3267656 /* Demo.swift in Sources */,
+				AF85711F4A1A1E201F101A91 /* Interruption.swift in Sources */,
 				88EBA4F16FEDE23D9032D292 /* Ledger.swift in Sources */,
 				91813F7BE12DD393D565EDDC /* OtherViews.swift in Sources */,
 				4A98B6CD95AD5DA013BEEC4C /* ReceiptView.swift in Sources */,
