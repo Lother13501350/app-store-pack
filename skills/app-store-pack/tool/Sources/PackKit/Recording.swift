@@ -18,8 +18,9 @@ public enum Recording {
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
             throw PackError("the recording has no picture")
         }
-        let size = try await track.load(.naturalSize)
+        let (size, transform) = try await track.load(.naturalSize, .preferredTransform)
         let pixels = PixelSize(Int(size.width), Int(size.height))
+        let shownSize = size.applying(transform)
         guard end > start else { throw PackError("the recording is empty") }
 
         let reader = try AVAssetReader(asset: asset)
@@ -42,6 +43,7 @@ public enum Recording {
                     AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
                 ],
             ])
+        input.transform = transform
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
         writer.add(input)
         guard writer.startWriting() else { throw PackError("cannot write the recording: \(explain(writer.error))") }
@@ -72,7 +74,7 @@ public enum Recording {
         guard writer.status == .completed else {
             throw PackError("the recording was not written: \(explain(writer.error))")
         }
-        return pixels
+        return PixelSize(Int(abs(shownSize.width).rounded()), Int(abs(shownSize.height).rounded()))
     }
 
     private static func explain(_ error: (any Error)?) -> String { error?.localizedDescription ?? "unknown error" }

@@ -134,6 +134,12 @@ public struct Runner: Sendable {
         return hash.finalize().prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Whether xcodebuild ended because it could no longer reach the device.
+    static func lostConnection(in log: String) -> Bool {
+        log.contains(
+            /(?i)lost connection to|connection (to .{1,80} )?was (interrupted|lost)|device .{0,80}disconnected/)
+    }
+
     /// The lines of an xcodebuild log worth reading.
     public static func errors(in log: String) -> String {
         if log.contains("Timed out while enabling automation mode") {

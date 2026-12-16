@@ -51,10 +51,13 @@ public struct Shoot: Sendable {
         // Whatever happens next, this folder must not describe an earlier run.
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-        let results = work.appending(path: "result.xcresult")
-        let attached = work.appending(path: "attachments")
-        // However this ends, the uncut recording must not stay: it shows the person's home screen.
-        defer { for leftover in [results, attached] { try? FileManager.default.removeItem(at: leftover) } }
+        // The uncut recording shows the person's home screen. It never enters their project, not even when this is
+        // interrupted and cannot clean up.
+        let scratch = FileManager.default.temporaryDirectory.appending(path: "asp-take-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let results = scratch.appending(path: "result.xcresult")
+        let attached = scratch.appending(path: "attachments")
 
         if device.kind == .simulator {
             let boot = try Shell.xcrun(["simctl", "bootstatus", device.udid, "-b"])
@@ -104,6 +107,11 @@ public struct Shoot: Sendable {
             let step =
                 events.last { $0.kind == "step" }.map { " after step \($0.name) began" } ?? " before the first step"
             throw Lost(what: "stopped answering\(step)")
+        }
+        if finished.status != 0, !events.contains(where: { $0.kind == "failed" }),
+            Runner.lostConnection(in: finished.text)
+        {
+            throw Lost(what: "lost its connection")
         }
         guard finished.status == 0 else {
             let reason = events.last { $0.kind == "failed" }?.name ?? Runner.errors(in: finished.text)

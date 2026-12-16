@@ -85,18 +85,6 @@ public struct Target: Equatable, Sendable, Codable {
 public enum Direction: String, Codable, Sendable { case up, down, left, right }
 
 /// One thing to do. In JSON each step is an object with one action: `{ "tap": "Add" }`.
-extension Step {
-    /// The most seconds this step can take by itself, on top of finding its target.
-    public var longest: Double {
-        switch self {
-        case .press(_, let seconds), .hold(let seconds), .drag(_, _, let seconds): seconds
-        case .wait(_, let timeout), .waitGone(_, let timeout): timeout
-        case .type(let text, _): Double(text.count) * 0.5
-        default: 0
-        }
-    }
-}
-
 public enum Step: Equatable, Sendable {
     case tap(Target)
     case doubleTap(Target)
@@ -118,6 +106,18 @@ public enum Step: Equatable, Sendable {
     case shot(String)
     /// Keeps the screen's element tree, for whoever writes the flow.
     case inspect(String)
+}
+
+extension Step {
+    /// The most seconds this step can take by itself, on top of finding its target.
+    public var longest: Double {
+        switch self {
+        case .press(_, let seconds), .hold(let seconds), .drag(_, _, let seconds): seconds
+        case .wait(_, let timeout), .waitGone(_, let timeout): timeout
+        case .type(let text, _): Double(text.count) * 0.5
+        default: 0
+        }
+    }
 }
 
 extension Step: Codable {

@@ -171,6 +171,12 @@ import Testing
 }
 
 @Suite struct ResultTests {
+    @Test func tellsALostConnectionFromAFailedFlow() {
+        #expect(Runner.lostConnection(in: "FlowTests encountered an error (Lost connection to the application.)"))
+        #expect(Runner.lostConnection(in: "The connection to “Desk phone” was interrupted."))
+        #expect(!Runner.lostConnection(in: "FlowTests.swift:12: error: step 3: “Save” is not on screen"))
+    }
+
     @Test func explainsARefusedAutomation() {
         let log = "FlowTests-Runner (1) encountered an error (Timed out while enabling automation mode.)"
         #expect(Runner.errors(in: log).contains("passcode"))

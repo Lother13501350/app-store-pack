@@ -74,7 +74,9 @@ final class FlowTests: XCTestCase {
         case .press(let target, let seconds): point(at: target, number).press(forDuration: seconds)
         case .type(let text, let field):
             if let field { point(at: field, number).tap() }
-            for letter in text {
+            for (index, letter) in text.enumerated() {
+                // A banner stays for about five seconds, less than a long text takes.
+                if index > 0, index % 10 == 0 { lookForInterruptions(number) }
                 app.typeText(String(letter))
                 Thread.sleep(forTimeInterval: 0.06)
             }
@@ -95,11 +97,11 @@ final class FlowTests: XCTestCase {
                 forDuration: 0.1, thenDragTo: end, withVelocity: XCUIGestureVelocity(distance / max(seconds, 0.1)),
                 thenHoldForDuration: 0.1)
         case .wait(let target, let timeout):
-            if !find(target).waitForExistence(timeout: timeout) {
+            if !waits(timeout, number, until: { find(target).waitForExistence(timeout: $0) }) {
                 stop("\(describe(target)) did not appear in \(timeout) s", number)
             }
         case .waitGone(let target, let timeout):
-            if !find(target).waitForNonExistence(timeout: timeout) {
+            if !waits(timeout, number, until: { find(target).waitForNonExistence(timeout: $0) }) {
                 stop("\(describe(target)) was still there after \(timeout) s", number)
             }
         case .hold(let seconds):
@@ -113,6 +115,18 @@ final class FlowTests: XCTestCase {
             report("shot", name)
             keep(XCUIScreen.main.screenshot(), as: "shot-\(name).png")
         case .inspect(let name): inspect(name)
+        }
+    }
+
+    /// Waits in short slices, so that an alert which holds up the app is answered while waiting.
+    @MainActor
+    private func waits(_ timeout: Double, _ number: Int, until done: (TimeInterval) -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while true {
+            let left = end.timeIntervalSinceNow
+            if done(max(0.1, min(1, left))) { return true }
+            if left <= 1 { return false }
+            lookForInterruptions(number)
         }
     }
 
