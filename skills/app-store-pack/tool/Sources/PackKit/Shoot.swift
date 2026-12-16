@@ -66,7 +66,7 @@ public struct Shoot: Sendable {
             try Shell.xcrun([
                 "simctl", "status_bar", device.udid, "override", "--time", "9:41", "--dataNetwork", "wifi",
                 "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4",
-                "--batteryState", "charged", "--batteryLevel", "100",
+                "--batteryState", "discharging", "--batteryLevel", "100",
             ])
             // XCTest sometimes fails to end a copy left running by an earlier take. This does nothing when there is none.
             try Shell.xcrun(["simctl", "terminate", device.udid, flow.bundleID])

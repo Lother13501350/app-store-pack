@@ -40,10 +40,10 @@ struct ReceiptView: View {
 
     private func line(_ entry: Entry) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(verbatim: String(format: "%02d", entry.day)).opacity(0.45)
-            Text(entry.name).lineLimit(1)
+            Text(verbatim: String(format: "%02d", entry.day)).opacity(0.45).fixedSize()
+            Text(entry.name).lineLimit(1).layoutPriority(1)
             Leader()
-            Text(money(entry.amount)).fontWeight(.semibold)
+            Text(money(entry.amount)).fontWeight(.semibold).fixedSize()
         }
         .font(.system(size: 15, design: .monospaced))
         .padding(.vertical, 7)

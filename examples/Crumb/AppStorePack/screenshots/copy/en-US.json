@@ -1,0 +1,17 @@
+{
+  "receipt": "Your month,\none receipt.",
+  "receipt.name": "Every expense",
+  "receipt.amount": "one line",
+  "till": "Spend it.\nPrint it.",
+  "till.name": "Amount, kind",
+  "till.amount": "print",
+  "barcode": "Pricey days\nrun thicker.",
+  "barcode.name": "A day",
+  "barcode.amount": "a bar",
+  "breakdown": "See where\nit all went.",
+  "breakdown.name": "Five kinds",
+  "breakdown.amount": "biggest first",
+  "week": "What’s left\nthis week?",
+  "week.name": "Weekly budget",
+  "week.amount": "160.00"
+}
