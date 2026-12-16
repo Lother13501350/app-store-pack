@@ -30,9 +30,14 @@ func runPreview(_ words: [String]) async throws {
             print("  one picture a second: \(result.overview.path)")
             print(String(format: "  poster frame: choose %.2f s in App Store Connect", result.posterSeconds))
             for problem in result.problems.map(\.description) + check.errors { print("  FIX  \(problem)") }
-            for warning in check.warnings { print("  note \(warning)") }
+            for warning in result.notes + check.warnings { print("  note \(warning)") }
             failed = failed || !result.problems.isEmpty || !check.errors.isEmpty
         }
+    }
+    let limit = specs.previews.maxPerSet
+    if edits.count > limit {
+        print("FIX  \(edits.count) previews; Apple takes \(limit) per language")
+        failed = true
     }
     if failed { exit(1) }
 }

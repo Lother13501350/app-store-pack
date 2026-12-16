@@ -19,6 +19,8 @@ public final class Preview {
         /// One picture a second, to look at without playing the film.
         public var overview: URL
         public var problems: [PageProblem]
+        /// What is worth knowing but not wrong.
+        public var notes: [String]
     }
 
     private let file: URL
@@ -77,11 +79,19 @@ public final class Preview {
         defer { try? FileManager.default.removeItem(at: work) }
 
         let sound = work.appending(path: "sound.caf")
-        try Sound.mix(
+        let silence = try Sound.mix(
             try sounds(edit, clips: clips, timeline: timeline),
             music: edit.music.map {
                 Sound.Part(file: folder.appending(path: $0.file), start: 0, volume: $0.volume ?? 1)
             }, seconds: seconds, into: sound)
+        var notes: [String] = []
+        if silence > 0.05 { notes.append(String(format: "the music ends %.1f s before the film", silence)) }
+        let cut = 1 - min(shape(of: clips[0].size) / shape(of: size), shape(of: size) / shape(of: clips[0].size))
+        if cut > 0.02 {
+            notes.append(
+                "\(Int((cut * 100).rounded()))% of the app's screen is cut off at the edges, as its shape is not "
+                    + "\(size); a 13-inch iPad's is")
+        }
 
         let part = work.appending(path: "film.mp4")
         let composer = Composer(size: size, clips: edit.clips, sources: clips, timeline: timeline)
@@ -108,7 +118,7 @@ public final class Preview {
         try write(try sheet(of: pictures), to: overview)
         return Result(
             film: film, displayClass: display, seconds: seconds, posterSeconds: Double(poster) / Footage.rate,
-            overview: overview, problems: problems)
+            overview: overview, problems: problems, notes: notes)
     }
 
     // MARK: - Reading the edit
@@ -145,22 +155,24 @@ public final class Preview {
         return Source(take: take, size: size, footage: footage, range: frames, played: played)
     }
 
-    /// The accepted size whose shape is nearest to the app's screen.
+    /// The accepted size whose shape is nearest to the app's screen. Apple has one size for every modern iPad, though
+    /// the smaller ones are narrower.
     private func frame(for clips: [Source]) throws -> (String, PixelSize) {
         let first = clips[0]
         guard clips.allSatisfy({ $0.size == first.size }) else {
             throw PackError("the takes are not all the same size, so they cannot be one film")
         }
-        func shape(_ size: PixelSize) -> Double { Double(size.width) / Double(size.height) }
         let choices = specs.previews.classes.filter { $0.family == first.take.device.family }.flatMap { display in
             (first.size.isPortrait ? display.portrait : display.landscapeSizes).map { (display.id, $0) }
         }
-        let wanted = shape(first.size)
-        guard let best = choices.min(by: { abs(shape($0.1) - wanted) < abs(shape($1.1) - wanted) }),
-            abs(shape(best.1) / wanted - 1) < 0.03
+        let wanted = shape(of: first.size)
+        guard let best = choices.min(by: { abs(shape(of: $0.1) - wanted) < abs(shape(of: $1.1) - wanted) }),
+            abs(shape(of: best.1) / wanted - 1) < 0.15
         else { throw PackError("no App Preview size has the shape of a screen of \(first.size)") }
         return best
     }
+
+    private func shape(of size: PixelSize) -> Double { Double(size.width) / Double(size.height) }
 
     private func posterFrame(_ edit: Edit, clips: [Source], timeline: Timeline) throws -> Int {
         guard let poster = edit.poster else { return frameNumber(specs.previews.defaultPosterSeconds) }
@@ -342,10 +354,11 @@ private final class Composer {
         let frame = try source.footage.frame(source.played[position])
         // A simulator's recording says its colours are the Mac display's, such as P3, but holds sRGB like its
         // screenshots. Taken at its word, every colour would come out too strong.
-        let image =
+        let stored =
             source.take.device.kind == .simulator
             ? CIImage(cvPixelBuffer: frame, options: [.colorSpace: CGColorSpace(name: CGColorSpace.sRGB) as Any])
             : CIImage(cvPixelBuffer: frame)
+        let image = stored.oriented(source.footage.orientation)
         let (width, height) = (Double(size.width), Double(size.height))
         let zoom = clips[index].zoom ?? [1, 1]
         let passed = ease(Double(position) / Double(max(1, source.played.count - 1)))
@@ -444,11 +457,11 @@ private final class FilmWriter {
     func add(_ image: CIImage, context: CIContext) async throws {
         // The writer takes picture and sound by turns, and waits for whichever is behind.
         while !video.isReadyForMoreMediaData {
-            feedSound()
+            try feedSound()
             guard writer.status == .writing else { throw failure }
             try await Task.sleep(for: .milliseconds(2))
         }
-        feedSound()
+        try feedSound()
         var buffer: CVPixelBuffer?
         guard let pool = adaptor.pixelBufferPool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == 0,
             let buffer
@@ -482,11 +495,14 @@ private final class FilmWriter {
         return (known as? [String: Any])?[kVTCompressionPropertyKey_ConstantBitRate as String] != nil
     }
 
-    private func feedSound() {
+    private func feedSound() throws {
         while !silent, audio.isReadyForMoreMediaData {
             if let sample = samples.copyNextSampleBuffer() {
                 audio.append(sample)
             } else {
+                guard sound.status == .completed else {
+                    throw PackError("the sound could not be read: \(explain(sound.error))")
+                }
                 silent = true
                 audio.markAsFinished()
             }
@@ -496,7 +512,7 @@ private final class FilmWriter {
     func finish() async throws {
         video.markAsFinished()
         while !silent {
-            feedSound()
+            try feedSound()
             guard writer.status == .writing else { throw failure }
             try await Task.sleep(for: .milliseconds(2))
         }

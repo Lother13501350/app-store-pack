@@ -10,7 +10,7 @@ import Testing
     private var out: URL { pack.appending(path: "out") }
 
     /// A recording that is green, stands still from 2 to 12 s, and is blue from 12 s on.
-    private func take(seconds: Int = 20) async throws {
+    private func take(seconds: Int = 20, turned: Bool = false) async throws {
         let take = pack.appending(path: "takes/walk/en-US")
         try FileManager.default.createDirectory(at: take, withIntermediateDirectories: true)
         let file = take.appending(path: "recording.mov")
@@ -25,6 +25,7 @@ import Testing
                     AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
                 ],
             ])
+        if turned { input.transform = CGAffineTransform(rotationAngle: .pi / 2) }
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
         writer.add(input)
         #expect(writer.startWriting())
@@ -58,7 +59,7 @@ import Testing
         try Data(
             """
             {"flow":"walk","locale":"en-US","device":{"kind":"device","family":"iphone","model":"iPhone"},
-             "recordedAt":"2026-01-01T00:00:00Z","video":"recording.mov","videoSize":[402,874],"shots":[],
+             "recordedAt":"2026-01-01T00:00:00Z","video":"recording.mov","videoSize":\(turned ? "[874,402]" : "[402,874]"),"shots":[],
              "moments":[{"kind":"mark","name":"blue","time":12}]}
             """.utf8
         ).write(to: take.appending(path: "take.json"))
@@ -75,6 +76,7 @@ import Testing
 
     private func color(_ file: URL, at seconds: Double, x: Int, y: Int) async throws -> [Int] {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: file))
+        generator.appliesPreferredTrackTransform = true
         (generator.requestedTimeToleranceBefore, generator.requestedTimeToleranceAfter) = (.zero, .zero)
         let image = try await generator.image(at: CMTime(seconds: seconds, preferredTimescale: 600)).image
         var bytes = [UInt8](repeating: 0, count: 4)
@@ -137,6 +139,19 @@ import Testing
         }
     }
 
+    @Test func aRecordingOnItsSideIsTurned() async throws {
+        defer { try? FileManager.default.removeItem(at: pack) }
+        try await take(seconds: 16, turned: true)
+        let film = try await write(#"{"clips":[{"take":"walk"}]}"#).run(locale: "en-US", into: out).film
+        #expect(await checkPreview(film, specs: try AppleSpecs.load()).facts["size"] == "1920×886")
+        // The white square at the bottom of the stored frames is at the left of the turned ones, as a player shows it.
+        let recording = pack.appending(path: "takes/walk/en-US/recording.mov")
+        for (x, y) in [(60, 60), (420, 200), (820, 300), (60, 350)] {
+            let shown = try await color(film, at: 1, x: x * 1920 / 874, y: y * 886 / 402)
+            #expect(near(shown, try await color(recording, at: 1, x: x, y: y)), "at \(x), \(y)")
+        }
+    }
+
     @Test func saysWhatIsWrongBeforeDrawingAnything() async throws {
         defer { try? FileManager.default.removeItem(at: pack) }
         try await take(seconds: 14)
@@ -168,6 +183,11 @@ import Testing
         let mixed = pack.appending(path: "mixed.caf")
         try Sound.mix([.init(file: click, start: 1, volume: 0.5)], music: nil, seconds: 2, into: mixed)
         let samples = try Sound.read(mixed)
+        #expect(
+            abs(
+                try Sound.mix(
+                    [], music: .init(file: click, start: 0, volume: 1), seconds: 2,
+                    into: pack.appending(path: "music.caf")) - 1.9) < 0.01)
         #expect(samples[0].count == 96_000)
         for channel in samples {
             #expect(channel[40_000] == 0)

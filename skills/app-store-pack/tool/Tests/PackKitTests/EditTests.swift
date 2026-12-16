@@ -25,6 +25,9 @@ import Testing
         #expect(try take.time(of: "print-2+1", length: 10) == 8)
         #expect(try take.time(of: "end-2", length: 10) == 8)
         #expect(try take.time(of: "2.5", length: 10) == 2.5)
+        for odd in ["inf", "nan", "1e30", "99999999999999999999", "-1"] {
+            #expect(throws: PackError.self) { try take.time(of: odd, length: 10) }
+        }
         #expect(throws: PackError("lunch has no moment \"paid\"; it has \(marks(take)), start, end")) {
             try take.time(of: "paid", length: 10)
         }

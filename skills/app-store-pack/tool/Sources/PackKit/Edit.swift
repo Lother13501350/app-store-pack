@@ -131,7 +131,7 @@ extension Take {
     ///
     /// - Parameter change: when the screen changes after a second, or nil when it doesn't
     func time(of moment: String, length: Double, change: (Double) throws -> Double?) throws -> Double {
-        guard let parts = moment.wholeMatch(of: /change after (.+?)([+-]\d+(?:\.\d+)?)?/) else {
+        guard let parts = moment.wholeMatch(of: /change after (.+?)([+-]\d{1,6}(?:\.\d+)?)?/) else {
             return try time(of: moment, length: length)
         }
         // A mark's own name may look like one with seconds added.
@@ -153,8 +153,9 @@ extension Take {
             }
         }
         // A mark's own name may look like one with seconds added, so it goes first.
-        if let time = named(moment) ?? Double(moment) { return time }
-        if let parts = moment.wholeMatch(of: /(.+?)([+-]\d+(?:\.\d+)?)/), let time = named(String(parts.1)),
+        if let time = named(moment) { return time }
+        if moment.wholeMatch(of: /\d{1,6}(\.\d+)?/) != nil, let time = Double(moment) { return time }
+        if let parts = moment.wholeMatch(of: /(.+?)([+-]\d{1,6}(?:\.\d+)?)/), let time = named(String(parts.1)),
             let added = Double(parts.2)
         {
             return time + added

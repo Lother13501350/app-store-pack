@@ -1,4 +1,5 @@
 import AVFoundation
+import ImageIO
 
 /// The frames of a take, by number.
 final class Footage {
@@ -6,6 +7,8 @@ final class Footage {
 
     let file: URL
     let count: Int
+    /// How its frames have to be turned to be the right way up.
+    let orientation: CGImagePropertyOrientation
     private let asset: AVURLAsset
     private let track: AVAssetTrack
     private var reader: AVAssetReader?
@@ -19,8 +22,12 @@ final class Footage {
         guard let track = try? await asset.loadTracks(withMediaType: .video).first else {
             throw PackError("cannot read \(file.path)")
         }
-        guard try await track.load(.preferredTransform).isIdentity else {
-            throw PackError("\(file.path) is turned on its side; take it again")
+        let turn = try await track.load(.preferredTransform)
+        switch (turn.a.rounded(), turn.b.rounded()) {
+        case (0, 1): orientation = .right
+        case (0, -1): orientation = .left
+        case (-1, 0): orientation = .down
+        default: orientation = .up
         }
         self.track = track
         count = Int((try await asset.load(.duration).seconds * Self.rate).rounded())

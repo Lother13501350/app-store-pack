@@ -11,22 +11,28 @@ struct Sound {
     }
 
     /// Apple asks for an audio track even in a film without sound, so without parts this writes silence.
-    static func mix(_ parts: [Part], music: Part?, seconds: Double, into output: URL) throws {
+    ///
+    /// - Returns: for how many seconds at the end there is no music, though some was given
+    @discardableResult
+    static func mix(_ parts: [Part], music: Part?, seconds: Double, into output: URL) throws -> Double {
         let length = Int((seconds * rate).rounded())
         var mixed = [[Float]](repeating: [Float](repeating: 0, count: length), count: 2)
-        for part in parts + (music.map { [$0] } ?? []) {
-            let samples = try read(part.file)
+        func add(_ samples: [[Float]], _ part: Part, level: (Int) -> Float) {
             let start = Int((part.start * rate).rounded())
             for channel in 0..<2 {
                 for (index, sample) in samples[channel].enumerated() where (0..<length).contains(start + index) {
-                    var level = Float(part.volume)
-                    if part.file == music?.file {
-                        // Music is cut off by the end of the film, so it leaves softly.
-                        level *= min(1, Float(length - index) / Float(rate * 1.2))
-                    }
-                    mixed[channel][start + index] += sample * level
+                    mixed[channel][start + index] += sample * Float(part.volume) * level(start + index)
                 }
             }
+        }
+        for part in parts { add(try read(part.file), part) { _ in 1 } }
+        var silence = 0.0
+        if let music {
+            // It is cut off by the film's end or its own, and leaves softly either way.
+            let samples = try read(music.file)
+            let end = min(length, samples[0].count)
+            add(samples, music) { min(1, Float(max(0, end - $0)) / Float(rate * 1.2)) }
+            silence = Double(length - end) / rate
         }
         let peak = mixed.joined().reduce(Float(0)) { max($0, abs($1)) }
         if peak > 0.89 { mixed = mixed.map { $0.map { $0 * 0.89 / peak } } }
@@ -44,6 +50,7 @@ struct Sound {
             AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true,
         ]
         try AVAudioFile(forWriting: output, settings: settings).write(from: buffer)
+        return silence
     }
 
     /// A whole file as two channels at the film's rate.
