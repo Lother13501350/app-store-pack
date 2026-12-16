@@ -51,6 +51,11 @@ scripts/asp specs --live              # compare them with Apple's pages right no
 Explain each error in the user's language and say how to fix it. Do not guess sizes or limits from memory;
 `asp specs` prints what Apple publishes, with the date it was checked.
 
+## Review it as Apple would
+
+`asp check` cannot see what a picture says. Before handing anything over, go through
+[references/review.md](references/review.md) with the pictures open, and tell the user what you found.
+
 ## Never
 
 - Never submit anything to Apple. The user uploads the files.

@@ -19,4 +19,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - `asp preview`: cuts an App Preview from takes by their marks, shortens the pauses, lays designed captions over it,
   mixes music and sounds, and picks the poster frame, in every language.
 - `references/previews.md`: how to choose, cut and caption an App Preview.
+- `references/review.md`: what App Review looks at that no tool can check.
 - `examples/Crumb`: an example app with a demo mode, two flows, a designed screenshot set and an App Preview.
