@@ -5,7 +5,8 @@
     "previews": "https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/",
     "previewRules": "https://developer.apple.com/app-store/app-previews/",
     "reviewGuidelines": "https://developer.apple.com/app-store/review/guidelines/",
-    "text": "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/"
+    "text": "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/",
+    "locales": "https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations"
   },
   "screenshots": {
     "minPerSet": 1,
@@ -281,5 +282,12 @@
       "limit": 4000,
       "unit": "characters"
     }
+  ],
+  "locales": [
+    "ar-SA", "bn-BD", "ca", "cs", "da", "de-DE", "el", "en-AU", "en-CA", "en-GB",
+    "en-US", "es-ES", "es-MX", "fi", "fr-CA", "fr-FR", "gu-IN", "he", "hi", "hr",
+    "hu", "id", "it", "ja", "kn-IN", "ko", "ml-IN", "mr-IN", "ms", "nl-NL",
+    "no", "or-IN", "pa-IN", "pl", "pt-BR", "pt-PT", "ro", "ru", "sk", "sl-SI",
+    "sv", "ta-IN", "te-IN", "th", "tr", "uk", "ur-PK", "vi", "zh-Hans", "zh-Hant"
   ]
 }

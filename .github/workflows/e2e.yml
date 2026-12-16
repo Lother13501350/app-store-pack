@@ -17,7 +17,7 @@ concurrency:
 jobs:
   simulator:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       SIMULATOR: iPhone 17
     steps:
@@ -84,6 +84,14 @@ jobs:
         run: |
           ../../skills/app-store-pack/scripts/asp preview
           ../../skills/app-store-pack/scripts/asp check AppStorePack/out/*/previews/*.mp4
+      - name: It all packs without a note
+        if: ${{ !cancelled() }}
+        shell: bash
+        working-directory: examples/Crumb
+        run: |
+          ../../skills/app-store-pack/scripts/asp pack | tee "$RUNNER_TEMP/pack.log"
+          if grep "^note" "$RUNNER_TEMP/pack.log"; then exit 1; fi
+          test "$(find AppStorePack/pack -name '*.mp4' | wc -l)" -eq 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -91,6 +99,7 @@ jobs:
           path: |
             examples/Crumb/AppStorePack/takes
             examples/Crumb/AppStorePack/out
+            examples/Crumb/AppStorePack/pack
             !**/attachments
           include-hidden-files: true
           retention-days: 7
