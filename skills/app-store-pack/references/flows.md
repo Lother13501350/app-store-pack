@@ -49,6 +49,8 @@ A misspelt key is refused before the app starts.
 - `{ "id": "save" }`: an accessibility identifier. Use this whenever there is one; it is the same in every language.
 - `{ "label": "Save" }` or `{ "contains": "Sav" }`: the text a person reads. It breaks when the language changes.
 - Add `"kind"` (`button`, `cell`, `textField` …) or `"index"` (from 0) when several match.
+- Add `"offset": [0, 70]` to touch that many points right of and below the element's middle, for something drawn beside
+  it that is no element itself.
 - `{ "x": 0.5, "y": 0.9 }`: a place on the screen, as fractions. The last resort, for canvases and games.
 
 ## Finding out what is there
