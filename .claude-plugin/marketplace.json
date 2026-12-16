@@ -1,0 +1,12 @@
+{
+  "name": "app-store-pack",
+  "description": "App Store screenshots and App Previews, made from the real app.",
+  "owner": { "name": "Antony Chen" },
+  "plugins": [
+    {
+      "name": "app-store-pack",
+      "source": "./",
+      "description": "Record, design and package everything an App Store listing needs, from the real app."
+    }
+  ]
+}

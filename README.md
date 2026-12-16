@@ -17,7 +17,7 @@ The only thing to install is Xcode, which you already have.
 
 ## Roadmap
 
-- [ ] Checks against Apple's requirements, with a weekly comparison to Apple's live pages
+- [x] Checks against Apple's requirements, with a weekly comparison to Apple's live pages
 - [ ] Operate and record an app on a USB-connected iPhone
 - [ ] Designed screenshots
 - [ ] App Preview
