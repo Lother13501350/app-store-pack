@@ -42,6 +42,8 @@ public struct Shoot: Sendable {
                 "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4",
                 "--batteryState", "charged", "--batteryLevel", "100",
             ])
+            // XCTest sometimes fails to end a copy left running by an earlier take. This does nothing when there is none.
+            try Shell.xcrun(["simctl", "terminate", device.udid, flow.bundleID])
         }
         say("preparing the runner for \(device.summary)")
         let runner = Runner(skillRoot: skillRoot, device: device, team: team)
