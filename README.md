@@ -19,7 +19,7 @@ The only thing to install is Xcode, which you already have.
 
 - [x] Checks against Apple's requirements, with a weekly comparison to Apple's live pages
 - [x] Operate and record an app on a real iPhone
-- [ ] Designed screenshots
+- [x] Designed screenshots
 - [ ] App Preview
 - [ ] Packaging, documentation and v0.1.0
 

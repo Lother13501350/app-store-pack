@@ -23,6 +23,9 @@
     { "waitGone": { "id": "print" } },
     { "mark": "printed" },
     { "hold": 2.5 },
-    { "shot": "printed" }
+    { "shot": "printed" },
+    { "swipe": "up" },
+    { "hold": 1.5 },
+    { "shot": "barcode" }
   ]
 }

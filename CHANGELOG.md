@@ -13,4 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
   notification covers the app, and tries once more when the connection drops.
 - `asp inspect`: lists what is on an app's screen.
 - `asp doctor`: checks that this Mac and the connected device are ready.
-- `examples/Crumb`: an example app with a demo mode and two flows.
+- `asp render`: turns a page designed for one app into screenshots in every language and size, and reports text that is
+  cut off, overlaps or is too small.
+- `references/screenshots.md`: how to design a set for one app instead of filling in a template.
+- `examples/Crumb`: an example app with a demo mode, two flows and a designed screenshot set.
