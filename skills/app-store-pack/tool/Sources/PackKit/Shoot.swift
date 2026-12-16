@@ -134,7 +134,7 @@ public struct Shoot: Sendable {
             take.video = "recording.mov"
             take.videoSize = try await Recording.cut(
                 attached.appending(path: source.file), from: launched - began, to: ended - began,
-                into: folder.appending(path: "recording.mov"))
+                into: folder.appending(path: "recording.mov"), say: say)
         }
         try take.write(to: folder)
         return (take, folder)
