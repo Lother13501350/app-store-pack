@@ -61,6 +61,7 @@ import Testing
         try set("en-US")
         try set("pt")
         try text("metadata/fr-FR/name.txt", "Miette")
+        try text("metadata/default/name.txt", "Crumb")
         try text("AppStorePack/screenshots/copy/en-US.json", "{}")
         try FileManager.default.setAttributes(
             [.modificationDate: Date.now.addingTimeInterval(60)],
@@ -70,6 +71,7 @@ import Testing
         #expect(notes.contains { $0.hasPrefix("en-US: the iphone-6.3 screenshots are older") })
         #expect(notes.contains { $0.hasPrefix("en-US: old.mp4 was left out") })
         #expect(notes.contains { $0.hasPrefix("pt was left out") && $0.hasSuffix("it has pt-BR, pt-PT") })
+        #expect(notes.contains { $0.hasPrefix("default was left out") && $0.hasSuffix("language") })
         #expect(notes.contains { $0.hasPrefix("fr-FR has no screenshots") })
     }
 
@@ -92,5 +94,23 @@ import Testing
         try text("metadata/en-US/name.txt", "Crumb")
         await #expect(throws: PackError.self) { _ = try await build(text: "metadata") }
         #expect(!FileManager.default.fileExists(atPath: target.path))
+    }
+
+    @Test func leavesAFileAlone() async throws {
+        try set("en-US")
+        try text("AppStorePack/pack", "mine")
+        await #expect(throws: PackError.self) { _ = try await build() }
+        let kept = try String(contentsOf: target, encoding: .utf8)
+        #expect(kept == "mine")
+    }
+
+    @Test func namesItsOwnPlaceForFastlane() async throws {
+        try set("en-US")
+        let source = scratch.url.appending(path: "AppStorePack")
+        let other = scratch.url.appending(path: "build/store")
+        _ = try await Pack(source, text: nil, specs: specs).build(into: other)
+        let steps = try String(contentsOf: other.appending(path: "UPLOAD.md"), encoding: .utf8)
+        #expect(steps.contains("screenshots_path: \"build/store/screenshots\""))
+        #expect(!steps.contains("app_previews_path"))
     }
 }

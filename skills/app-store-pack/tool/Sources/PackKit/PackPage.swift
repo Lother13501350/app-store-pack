@@ -74,7 +74,8 @@ enum PackPage {
         return (parts + ["</section>"]).joined(separator: "\n")
     }
 
-    static func steps(_ listings: [Pack.Listing]) -> String {
+    /// - Parameter place: the pack's path, from where fastlane runs
+    static func steps(_ listings: [Pack.Listing], specs: AppleSpecs, at place: String) -> String {
         let films = listings.flatMap { listing in listing.films.map { (listing.locale, $0) } }
         let posters = films.compactMap { locale, film in
             film.poster.map { "| \(locale) | `\((film.path as NSString).lastPathComponent)` | \(seconds($0)) |" }
@@ -93,7 +94,16 @@ enum PackPage {
             """
         ]
         var steps: [String] = []
-        if !films.isEmpty { steps.append("Drag the film in `app_previews/<language>/` into the largest display.") }
+        if !films.isEmpty {
+            let displays = Set(films.map(\.1.slot)).sorted().compactMap { slot in
+                films.first { $0.1.slot == slot }.map { film in
+                    "`\(slot)` is \(specs.previewClass(film.1.display)?.name ?? film.1.display)"
+                }
+            }
+            steps.append(
+                "Drag the films in `app_previews/<language>/` into the largest display of their kind: "
+                    + displays.joined(separator: "; ") + ".")
+        }
         if listings.contains(where: { !$0.shots.isEmpty }) {
             steps.append(
                 "Drag the files in `screenshots/<language>/` into the display each is named after, in order. Displays "
@@ -115,9 +125,11 @@ enum PackPage {
         }
         var options = ["  skip_binary_upload: true,", "  submit_for_review: false"]
         if !hasText { options.insert("  skip_metadata: true,", at: 0) }
-        if hasText { options.insert("  metadata_path: \"AppStorePack/pack/metadata\",", at: 0) }
-        if !films.isEmpty { options.insert("  app_previews_path: \"AppStorePack/pack/app_previews\",", at: 0) }
-        options.insert("  screenshots_path: \"AppStorePack/pack/screenshots\",", at: 0)
+        if hasText { options.insert("  metadata_path: \"\(place)/metadata\",", at: 0) }
+        if !films.isEmpty { options.insert("  app_previews_path: \"\(place)/app_previews\",", at: 0) }
+        if listings.contains(where: { !$0.shots.isEmpty }) {
+            options.insert("  screenshots_path: \"\(place)/screenshots\",", at: 0)
+        }
         parts.append(
             """
 

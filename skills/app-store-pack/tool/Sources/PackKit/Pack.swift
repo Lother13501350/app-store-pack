@@ -16,6 +16,7 @@ public struct Pack {
         var path: String
         var name: String
         var slot: String
+        var display: String
         var poster: Double?
         var picture: String?
     }
@@ -53,9 +54,13 @@ public struct Pack {
     }
 
     public func build(into target: URL) async throws -> Result {
-        let inside = (try? files.contentsOfDirectory(atPath: target.path)) ?? []
-        if files.fileExists(atPath: target.path), !inside.isEmpty, !inside.contains(Self.marker) {
-            throw PackError("\(target.path) holds something other than a pack; choose an empty folder")
+        if files.fileExists(atPath: target.path) {
+            guard let inside = try? files.contentsOfDirectory(atPath: target.path) else {
+                throw PackError("\(target.path) is not a folder")
+            }
+            guard inside.isEmpty || inside.contains(Self.marker) else {
+                throw PackError("\(target.path) holds something other than a pack; choose an empty folder")
+            }
         }
         let work = target.deletingLastPathComponent().appending(
             path: ".\(target.lastPathComponent)-\(UUID().uuidString)")
@@ -79,7 +84,8 @@ public struct Pack {
         let checks = try await checkFolder(work, specs: specs)
         try Data(PackPage.html(listings, checks: checks, specs: specs).utf8).write(
             to: work.appending(path: "index.html"))
-        try Data(PackPage.steps(listings).utf8).write(to: work.appending(path: "UPLOAD.md"))
+        try Data(PackPage.steps(listings, specs: specs, at: place(of: target)).utf8).write(
+            to: work.appending(path: "UPLOAD.md"))
         try Data().write(to: work.appending(path: Self.marker))
         if files.fileExists(atPath: target.path) { try files.removeItem(at: target) }
         try files.moveItem(at: work, to: target)
@@ -141,7 +147,8 @@ public struct Pack {
             let number = films.filter { $0.slot == slot }.count + 1
             let stem = "\(slot)_\(String(format: "%02d", number))_\(name)"
             try files.copyItem(at: file, to: target.appending(path: "\(stem).\(file.pathExtension)"))
-            var film = Film(path: "app_previews/\(locale)/\(stem).\(file.pathExtension)", name: name, slot: slot)
+            var film = Film(
+                path: "app_previews/\(locale)/\(stem).\(file.pathExtension)", name: name, slot: slot, display: display)
             film.poster = Preview.Facts.read(beside: file)?.posterSeconds
             let picture = file.deletingLastPathComponent().appending(path: "poster-\(name).png")
             if files.fileExists(atPath: picture.path) {
@@ -172,13 +179,17 @@ public struct Pack {
     /// What one language has and another lacks, and languages App Store Connect doesn't know.
     private func gaps(in listings: [Listing]) -> [String] {
         var notes: [String] = []
-        let unknown = list(source.appending(path: "out")).filter { folder in
-            !specs.locales.contains(folder.lastPathComponent)
-                && ["screenshots", "previews"].contains { files.fileExists(atPath: folder.appending(path: $0).path) }
+        let made = list(source.appending(path: "out")).filter { folder in
+            ["screenshots", "previews"].contains { files.fileExists(atPath: folder.appending(path: $0).path) }
         }
-        for folder in unknown {
-            let name = folder.lastPathComponent
-            let near = specs.locales.filter { $0.prefix(2) == name.prefix(2) }.joined(separator: ", ")
+        let written = (text.map(list) ?? []).filter { folder in
+            specs.text.contains { files.fileExists(atPath: folder.appending(path: $0.file).path) }
+        }
+        for name in Set((made + written).map(\.lastPathComponent)).subtracting(specs.locales).sorted() {
+            let near = specs.locales.filter {
+                $0.prefix(2).lowercased() == name.prefix(2).lowercased() && name != "default"
+            }
+            .joined(separator: ", ")
             notes.append(
                 "\(name) was left out, as App Store Connect has no such language"
                     + (near.isEmpty ? "" : "; it has \(near)"))
@@ -195,6 +206,13 @@ public struct Pack {
     }
 
     // MARK: - Files
+
+    /// The pack's path as seen from the app's repository, where fastlane runs.
+    private func place(of target: URL) -> String {
+        let root = source.standardizedFileURL.deletingLastPathComponent().path + "/"
+        let path = target.standardizedFileURL.path
+        return path.hasPrefix(root) ? String(path.dropFirst(root.count)) : path
+    }
 
     private func list(_ folder: URL) -> [URL] {
         let found = try? files.contentsOfDirectory(
