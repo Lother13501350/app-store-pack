@@ -7,6 +7,13 @@ import Testing
 @Suite struct FlowTests {
     private func step(_ json: String) throws -> Step { try JSONDecoder().decode(Step.self, from: Data(json.utf8)) }
 
+    @Test func anOffsetNeedsSomethingToTouch() throws {
+        let beside = Target(id: "row", offset: [0, 9])
+        let flow = Flow(
+            id: "a", bundleID: "b", steps: [.tap(beside), .swipe(.up, on: beside), .wait(beside, timeout: 1)])
+        #expect(flow.problems.count == 2)
+    }
+
     @Test func readsEveryAction() throws {
         #expect(try step(#"{ "tap": "Add" }"#) == .tap(Target(any: "Add")))
         #expect(try step(#"{ "tap": { "x": 0.5, "y": 0.9 } }"#) == .tap(Target(x: 0.5, y: 0.9)))

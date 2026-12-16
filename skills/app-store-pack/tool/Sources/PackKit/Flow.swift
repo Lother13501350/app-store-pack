@@ -283,6 +283,10 @@ public struct Flow: Codable, Equatable, Sendable {
                 }
             case .hold(let seconds), .press(_, let seconds), .drag(_, _, let seconds):
                 if !(0...30).contains(seconds) { problems.append("step \(number + 1): \(seconds) s is out of range") }
+            case .wait(let target, _), .waitGone(let target, _), .scrollTo(let target, _), .swipe(_, .some(let target)):
+                if target.offset != nil {
+                    problems.append("step \(number + 1): \(step.kind) touches no single place, so offset means nothing")
+                }
             default: break
             }
         }
