@@ -38,7 +38,8 @@ Connect your iPhone, open your agent in the app's repository and say what you wa
 > Make the App Store pack for this app, in English and Traditional Chinese.
 
 The agent shows you its idea for the screenshots and the list of shots for the film before it makes them. Your iPhone
-asks for its passcode once, to allow the app to be operated. Turn on Do Not Disturb: a notification stops the recording.
+asks for its passcode once, to allow the app to be operated. Turn on Do Not Disturb and
+close any picture in picture video: either one over the app stops the recording.
 
 What you get, in `AppStorePack/pack/`:
 

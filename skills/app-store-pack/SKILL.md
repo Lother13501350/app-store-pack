@@ -24,8 +24,9 @@ screenshots, and at the shot list of the film. Everything lives in `AppStorePack
 3. Find the elements with `scripts/asp inspect <bundle id>`, then write a flow. Read
    [references/flows.md](references/flows.md) first.
 4. Run `scripts/asp shoot <flow.json> --locale en-US`, once per language. Tell the user beforehand to turn on
-   Do Not Disturb, keep the device unlocked and not touch it: a notification stops the take. The first time, the
-   device asks for its passcode to allow UI automation, and only the user can enter it.
+   Do Not Disturb, close any picture in picture video, also one pushed off the side of the screen, keep the device
+   unlocked and not touch it: a notification or a floating video stops the take. The first time, the device asks for
+   its passcode to allow UI automation, and only the user can enter it.
 5. Look at the screenshots yourself before going on. Reshoot if a screen is empty, cut off, or in the wrong language.
 
 A take is left in `AppStorePack/takes/<flow>/<locale>/`: `recording.mov` (native size, 30 frames a second, starting
