@@ -14,6 +14,19 @@ struct Main {
 
     @MainActor static let commands: [Command] = [
         Command(
+            name: "doctor", summary: "check that this Mac and a connected device are ready", usage: "asp doctor",
+            run: runDoctor),
+        Command(
+            name: "inspect", summary: "open an app and list what is on screen, for writing a flow",
+            usage:
+                "asp inspect <bundle id> [--arguments \"-demo\"] [--wait 2] [--locale en-US] [--device name | --simulator name]",
+            run: runInspect),
+        Command(
+            name: "shoot", summary: "operate an app through a flow while recording its screen",
+            usage:
+                "asp shoot <flow.json> [--locale en-US] [--device name | --simulator name] [--no-video] [--out folder] [--team id]",
+            run: runShoot),
+        Command(
             name: "check", summary: "check screenshots, previews and store text against Apple's requirements",
             usage: "asp check <folder or files…> [--json]", run: runCheck),
         Command(

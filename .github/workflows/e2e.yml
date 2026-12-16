@@ -1,0 +1,56 @@
+name: End to end
+
+# Operates and records the example app on a simulator. The same code drives a real device, where only the
+# recorder differs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["skills/**", "examples/**", ".github/workflows/e2e.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      SIMULATOR: iPhone 17
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the example app
+        working-directory: examples/Crumb
+        run: |
+          udid=$(xcrun simctl list devices available --json | python3 -I -c '
+          import json, os, sys
+          found = [d["udid"] for r, l in sorted(json.load(sys.stdin)["devices"].items()) if ".iOS-" in r for d in l if d["name"] == os.environ["SIMULATOR"]]
+          print(found[-1])')
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$udid" -b
+          xcodebuild build -quiet -project Crumb.xcodeproj -scheme Crumb -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/crumb" CODE_SIGNING_ALLOWED=NO
+          xcrun simctl install "$udid" "$RUNNER_TEMP/crumb/Build/Products/Debug-iphonesimulator/Crumb.app"
+      - name: Shoot every flow
+        working-directory: examples/Crumb
+        run: |
+          for locale in en-US zh-Hant; do
+            for flow in AppStorePack/flows/*.json; do
+              ../../skills/app-store-pack/scripts/asp shoot "$flow" --simulator "$UDID" --locale "$locale"
+            done
+          done
+      - name: The screenshots are a size Apple accepts
+        working-directory: examples/Crumb
+        run: ../../skills/app-store-pack/scripts/asp check AppStorePack/takes/*/*/shots/*.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: takes
+          path: |
+            examples/Crumb/AppStorePack/takes
+            !**/attachments
+          include-hidden-files: true
+          retention-days: 7
