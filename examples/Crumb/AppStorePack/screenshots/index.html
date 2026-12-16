@@ -40,14 +40,15 @@
     --teeth: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 2.5rem 1.25rem repeat-x;
     mask: var(--teeth), linear-gradient(#000 0 0) 0 1.2rem / 100% 100% no-repeat; }
   .slip img { width: 100%; }
-  .slip::after { content: ""; position: absolute; left: 4rem; right: 4rem; bottom: 3.9rem; height: 6.6rem;
-    background: var(--counter); mix-blend-mode: multiply; }
+  .slip .marked { position: absolute; left: 4rem; top: 19.6rem; width: 82rem; }
 
   /* 3: the app's barcode, a few metres tall */
   .bars { left: 0; width: 100%; top: 84rem; height: 179rem; image-rendering: pixelated; object-fit: fill; }
   /* A line starts at the bar of its own day. */
   .day { right: 0; background: var(--counter); overflow: hidden; }
-  .day img { width: 100rem; mix-blend-mode: multiply; }
+  .day img { width: 100rem; }
+  /* Paper turns into counter yellow and the ink stays blue; blending the two would turn it black. */
+  .marked, .day img { filter: url(#marker); }
 
   /* 4: the strips of paper, at the size of the shelf */
   .strip { left: 0; border-radius: 0 6rem 6rem 0; transform-origin: 0 0; overflow: hidden; }
@@ -60,16 +61,20 @@
     border-radius: 5rem; background: #000; }
 </style>
 
+<svg width="0" height="0" style="position:absolute"><filter id="marker" color-interpolation-filters="sRGB">
+  <feColorMatrix values="1.0178 0 0 0 -.0018  0 .8143 0 0 .0299  0 0 -1.0114 0 1.2463  0 0 0 1 0"/>
+</filter></svg>
+
 <section data-shot="receipt" class="blue">
   <h1 data-copy="receipt"></h1>
   <p class="entry"><span data-copy="receipt.name"></span><i></i><span data-copy="receipt.amount"></span></p>
-  <div class="abs month"><img data-take="print-lunch/receipt" data-crop="78 232 1050 2022" alt=""></div>
+  <div class="abs month"><img data-take="print-lunch/receipt" data-crop="78 232 1050 1964" alt=""></div>
 </section>
 
 <section data-shot="till" class="counter">
   <h1 data-copy="till"></h1>
   <p class="entry"><span data-copy="till.name"></span><i></i><span data-copy="till.amount"></span></p>
-  <div class="abs slip"><img data-take="print-lunch/printed" data-crop="78 1718 1050 316" alt=""></div>
+  <div class="abs slip"><img data-take="print-lunch/printed" data-crop="78 1718 1050 316" alt=""><img class="marked" data-take="print-lunch/printed" data-crop="125 1914 956 77" alt=""></div>
   <div class="abs till"><img data-take="print-lunch/till" data-crop="32 834 1142 1524" alt=""></div>
 </section>
 
