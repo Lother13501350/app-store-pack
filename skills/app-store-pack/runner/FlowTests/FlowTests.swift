@@ -156,7 +156,9 @@ final class FlowTests: XCTestCase {
         }
         let element = find(target)
         if !element.waitForExistence(timeout: 10) { stop("\(describe(target)) is not on screen", number) }
-        return element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let middle = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        guard let offset = target.offset else { return middle }
+        return middle.withOffset(CGVector(dx: offset[0], dy: offset[1]))
     }
 
     @MainActor

@@ -17,10 +17,12 @@ public struct Target: Equatable, Sendable, Codable {
     public var index: Int?
     public var x: Double?
     public var y: Double?
+    /// Touches this many points right of and below the element's middle, for things that expose no element themselves.
+    public var offset: [Double]?
 
     public init(
         any: String? = nil, id: String? = nil, label: String? = nil, contains: String? = nil, kind: String? = nil,
-        index: Int? = nil, x: Double? = nil, y: Double? = nil
+        index: Int? = nil, x: Double? = nil, y: Double? = nil, offset: [Double]? = nil
     ) {
         self.any = any
         self.id = id
@@ -30,9 +32,10 @@ public struct Target: Equatable, Sendable, Codable {
         self.index = index
         self.x = x
         self.y = y
+        self.offset = offset
     }
 
-    private enum CodingKeys: String, CodingKey, CaseIterable { case id, label, contains, kind, index, x, y }
+    private enum CodingKeys: String, CodingKey, CaseIterable { case id, label, contains, kind, index, x, y, offset }
 
     public init(from decoder: Decoder) throws {
         if let text = try? decoder.singleValueContainer().decode(String.self) {
@@ -48,7 +51,8 @@ public struct Target: Equatable, Sendable, Codable {
             kind: try values.decodeIfPresent(String.self, forKey: .kind),
             index: try values.decodeIfPresent(Int.self, forKey: .index),
             x: try values.decodeIfPresent(Double.self, forKey: .x),
-            y: try values.decodeIfPresent(Double.self, forKey: .y))
+            y: try values.decodeIfPresent(Double.self, forKey: .y),
+            offset: try values.decodeIfPresent([Double].self, forKey: .offset))
         if let problem {
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: problem))
         }
@@ -68,12 +72,17 @@ public struct Target: Equatable, Sendable, Codable {
         try values.encodeIfPresent(index, forKey: .index)
         try values.encodeIfPresent(x, forKey: .x)
         try values.encodeIfPresent(y, forKey: .y)
+        try values.encodeIfPresent(offset, forKey: .offset)
     }
 
     public var isPoint: Bool { x != nil && y != nil }
 
     private var problem: String? {
         if (x == nil) != (y == nil) { return "a point needs both x and y" }
+        if let offset {
+            if offset.count != 2 { return "an offset is two numbers: points to the right and points down" }
+            if isPoint { return "an offset goes with an element, not with x and y" }
+        }
         if let x, let y {
             return (0...1).contains(x) && (0...1).contains(y) ? nil : "x and y are fractions of the screen, from 0 to 1"
         }

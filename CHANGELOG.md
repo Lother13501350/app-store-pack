@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - `asp specs`: the accepted sizes, and `--live` to compare them with Apple's pages.
 - `asp shoot`: performs a flow on an installed app while the device or simulator records its own screen. Stops when a
   notification covers the app, and tries once more when the connection drops.
+- Flows can touch beside an element, with `offset`, for games and canvases.
 - `asp inspect`: lists what is on an app's screen.
 - `asp doctor`: checks that this Mac and the connected device are ready.
 - `asp render`: turns a page designed for one app into screenshots in every language and size, and reports text that is

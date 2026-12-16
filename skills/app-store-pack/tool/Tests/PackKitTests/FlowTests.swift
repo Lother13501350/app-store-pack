@@ -10,6 +10,11 @@ import Testing
     @Test func readsEveryAction() throws {
         #expect(try step(#"{ "tap": "Add" }"#) == .tap(Target(any: "Add")))
         #expect(try step(#"{ "tap": { "x": 0.5, "y": 0.9 } }"#) == .tap(Target(x: 0.5, y: 0.9)))
+        #expect(
+            try step(#"{ "tap": { "id": "row", "offset": [-20, 45] } }"#) == .tap(Target(id: "row", offset: [-20, 45])))
+        for wrong in [#"{ "id": "row", "offset": [4] }"#, #"{ "x": 0.5, "y": 0.5, "offset": [4, 4] }"#] {
+            #expect(throws: DecodingError.self) { try step("{ \"tap\": \(wrong) }") }
+        }
         #expect(try step(#"{ "press": { "id": "row" } }"#) == .press(Target(id: "row"), seconds: 1))
         #expect(try step(#"{ "type": "hello", "into": { "id": "name" } }"#) == .type("hello", into: Target(id: "name")))
         #expect(try step(#"{ "swipe": "up" }"#) == .swipe(.up, on: nil))

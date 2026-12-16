@@ -1,11 +1,13 @@
 {
   "id": "allow-notifications",
-  "title": "The example app is allowed to send notifications",
+  "title": "The example app is allowed to send notifications, and the tab beside another one is touched",
   "bundleId": "io.github.app-store-pack.crumb",
   "launch": { "arguments": ["-demo", "-notify"] },
   "alertButtons": ["Allow"],
   "steps": [
     { "hold": 4 },
-    { "wait": { "id": "receipt" } }
+    { "wait": { "id": "receipt" } },
+    { "tap": { "id": "tab-breakdown", "offset": [94, 0] } },
+    { "wait": { "id": "left" } }
   ]
 }

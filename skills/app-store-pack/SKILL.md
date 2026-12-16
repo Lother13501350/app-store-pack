@@ -11,7 +11,8 @@ compatibility: macOS 14 or later with Xcode 26 or later
 
 Asked for the whole pack, go through the sections in order. Stop twice for the user: at the idea and lines of the
 screenshots, and at the shot list of the film. Everything lives in `AppStorePack/`: `flows/`, `screenshots/` and
-`previews/` are sources to keep in git; `takes/`, `out/` and `pack/` are made from them and belong in `.gitignore`.
+`previews/` are sources to keep in git; `takes/`, `out/` and `pack/` are made from them, so name those three in
+`AppStorePack/.gitignore`.
 
 ## Record the app
 
