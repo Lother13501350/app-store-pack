@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Swift format
-        run: swift format lint --strict --recursive --configuration .swift-format skills/app-store-pack/tool skills/app-store-pack/runner examples
+        run: swift format lint --strict --recursive --configuration .swift-format skills/debut/tool skills/debut/runner examples
       - name: Shell scripts parse
         run: for f in $(git ls-files 'skills/**/scripts/*'); do sh -n "$f"; done
       - name: Skill front matter and links
@@ -35,6 +35,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Unit tests
-        run: swift test --package-path skills/app-store-pack/tool
+        run: swift test --package-path skills/debut/tool
       - name: The launcher builds and runs
-        run: skills/app-store-pack/scripts/asp specs
+        run: skills/debut/scripts/asp specs

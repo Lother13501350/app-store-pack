@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ### Added
 
+- `/debut`: one command for the whole pack, with the languages after it. The skill is now called `debut` and lives in
+  `skills/debut`.
+- `README.zh-Hant.md`, and the whole flow written down in both languages.
 - `asp check`: screenshots, App Previews and store text against Apple's requirements.
 - `asp specs`: the accepted sizes, and `--live` to compare them with Apple's pages.
 - `asp shoot`: performs a flow on an installed app while the device or simulator records its own screen. Stops when a

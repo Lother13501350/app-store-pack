@@ -20,7 +20,7 @@ jobs:
         id: compare
         run: |
           set +e
-          skills/app-store-pack/scripts/asp specs --live | tee drift.txt
+          skills/debut/scripts/asp specs --live | tee drift.txt
           status=${PIPESTATUS[0]}
           # 3 means the pages differ; anything else that isn't 0 is a fault of ours or the network's.
           [ "$status" = 3 ] && echo "changed=true" >> "$GITHUB_OUTPUT" && exit 0

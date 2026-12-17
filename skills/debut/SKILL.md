@@ -1,15 +1,23 @@
 ---
-name: app-store-pack
+name: debut
 description: Operates an iOS app on the user's own iPhone or iPad while recording the screen, designs App Store screenshots around the app's real interface in every language and size, cuts App Previews from the recordings with designed captions, checks it all against Apple's current requirements, and packs it in one folder ready to upload. Use when the user wants footage, screenshots, a designed screenshot set, an App Preview video or everything for an App Store listing of their app, or asks whether their listing files meet Apple's specs or why App Store Connect refused one.
+argument-hint: "[languages, such as en-US zh-Hant]"
+allowed-tools: Bash("${CLAUDE_SKILL_DIR}/scripts/asp" *) Read(~/.claude/skills/debut/**) Read(~/.app-store-pack/**)
 license: MIT
 compatibility: macOS 14 or later with Xcode 26 or later
 ---
 
-# App Store pack
+# Debut
 
-`scripts/asp` is the tool. It builds itself the first time it runs. Run it from the app's repository.
+`scripts/asp` in this skill's folder is the tool. In Claude Code, call it as `"${CLAUDE_SKILL_DIR}/scripts/asp"`. It
+builds itself the first time it runs. Run it from the app's repository.
 
-Asked for the whole pack, go through the sections in order. Stop twice for the user: at the idea and lines of the
+Started as `/debut`, with or without languages after it, make the whole pack. The languages are App Store Connect
+locales. Without any, read which ones the app is localized in from its project, and confirm the list with the user
+before anything is recorded. Words after the command that aren't languages say what to make instead, such as only the
+screenshots.
+
+For the whole pack, go through the sections in order. Stop twice for the user: at the idea and lines of the
 screenshots, and at the shot list of the film. Everything lives in `AppStorePack/`: `flows/`, `screenshots/` and
 `previews/` are sources to keep in git; `takes/`, `out/` and `pack/` are made from them, so name those three in
 `AppStorePack/.gitignore`.
