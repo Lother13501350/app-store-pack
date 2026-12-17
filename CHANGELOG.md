@@ -5,11 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-17
+
+The first release.
+
 ### Added
 
-- `/debut`: one command for the whole pack, with the languages after it. The skill is now called `debut` and lives in
-  `skills/debut`.
-- `README.zh-Hant.md`, and the whole flow written down in both languages.
+- `/debut`: one command for the whole pack, with the languages after it, recorded on an iPhone or a simulator.
+- The README in English and Traditional Chinese.
 - `asp check`: screenshots, App Previews and store text against Apple's requirements.
 - `asp specs`: the accepted sizes, and `--live` to compare them with Apple's pages.
 - `asp shoot`: performs a flow on an installed app while the device or simulator records its own screen. Stops when a
@@ -26,3 +29,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - `asp pack`: gathers it all in one folder laid out for fastlane, with a page to look through and the steps to upload it.
 - `references/review.md`: what App Review looks at that no tool can check.
 - `examples/Crumb`: an example app with a demo mode, two flows, a designed screenshot set and an App Preview.
+
+[Unreleased]: https://github.com/Lother13501350/app-store-pack/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Lother13501350/app-store-pack/releases/tag/v0.1.0

@@ -10,7 +10,7 @@ struct Command {
 
 @main
 struct Main {
-    static let version = "0.1.0-dev"
+    static let version = "0.1.0"
 
     @MainActor static let commands: [Command] = [
         Command(

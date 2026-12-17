@@ -17,7 +17,8 @@ It is an [Agent Skill](https://agentskills.io) for Claude Code: instructions for
 `asp`, that does what an agent can't do alone. The agent has the ideas and designs the pages. The tool operates the
 phone, records it, draws the files and checks them.
 
-> **In development.** There is no release yet, and what is on `main` can change.
+> **0.1.0 is the first release.** Until 1.0, commands and files can change between versions. The
+> [changelog](CHANGELOG.md) says how.
 
 ## Quick start
 
@@ -171,6 +172,8 @@ way fastlane's `deliver` reads it, and `UPLOAD.md` has the lines to paste.
 
 ## What hasn't been tried
 
+- **`/debut` from nothing, in one go.** Every step has been run on the example app, the recording on a real iPhone too, but
+  not yet all of them in one run that starts without recordings and pages.
 - **iPad.** Its screenshots are made when you ask for them. Nobody has recorded on a real one yet.
 - **An upload through fastlane.** The folder follows fastlane's documentation. No listing has been uploaded from it yet.
 - **Other agents.** The skill follows the open format, but has only been run in Claude Code.
