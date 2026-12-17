@@ -40,6 +40,11 @@ final class FlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         app.launch()
         report("state", "launched")
+        // A video that floats before the first step is the person's own; one that comes later is the app's. Pushed off the
+        // side, it still leaves a handle on the app.
+        if springboard.windows["PIP-SBInteractionPassThroughView"].firstMatch.exists {
+            stop("a picture in picture video is over the app. Close it on the device and run this again", 1)
+        }
         for (number, step) in flow.steps.enumerated() {
             XCTContext.runActivity(named: "Step \(number + 1): \(step.kind)") { _ in
                 report("step", "\(number + 1)")
