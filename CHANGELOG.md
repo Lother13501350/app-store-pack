@@ -16,7 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
   notification covers the app or a picture in picture video already does, and tries once more when the connection drops.
 - Flows can touch beside an element, with `offset`, for games and canvases.
 - `asp inspect`: lists what is on an app's screen.
-- `asp doctor`: checks that this Mac and the connected device are ready.
+- `asp doctor`: checks that this Mac and the connected device are ready, or a simulator with `--simulator`.
 - `asp render`: turns a page designed for one app into screenshots in every language and size, and reports text that is
   cut off, overlaps or is too small.
 - `references/screenshots.md`: how to design a set for one app instead of filling in a template.

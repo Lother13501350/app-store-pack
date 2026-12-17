@@ -181,6 +181,25 @@ import Testing
         let devices = try Devices.parseSimulators(Data(json.utf8))
         #expect(devices.map(\.udid) == ["S"])
         #expect(devices[0].system == "27.1")
+        #expect(try Devices.chooseSimulator("iPhone 17", from: devices).udid == "S")
+        #expect(try Devices.chooseSimulator(nil, from: devices).udid == "S")
+    }
+
+    @Test func picksTheNewestSystem() throws {
+        let runtimes = ["26-2", "26-10", "26-1"].map {
+            #""com.apple.CoreSimulator.SimRuntime.iOS-\#($0)": [{ "udid": "\#($0)", "name": "iPhone 17", "state": "Shutdown" }]"#
+        }
+        let json = #"{ "devices": { \#(runtimes.joined(separator: ", ")) } }"#
+        let devices = try Devices.parseSimulators(Data(json.utf8))
+        #expect(devices.map(\.system) == ["26.10", "26.2", "26.1"])
+        #expect(try Devices.chooseSimulator("iPhone 17", from: devices).udid == "26-10")
+    }
+
+    @Test func saysWhereToGetASimulator() {
+        for wanted in ["iPhone 17", nil] {
+            let error = #expect(throws: PackError.self) { try Devices.chooseSimulator(wanted, from: []) }
+            #expect(error?.localizedDescription.contains("Settings → Components") == true)
+        }
     }
 }
 

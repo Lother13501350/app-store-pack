@@ -33,6 +33,17 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           xcodebuild build -quiet -project Crumb.xcodeproj -scheme Crumb -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/crumb" CODE_SIGNING_ALLOWED=NO
           xcrun simctl install "$udid" "$RUNNER_TEMP/crumb/Build/Products/Debug-iphonesimulator/Crumb.app"
+      # This machine has no iPhone and no certificate, which is the case it is for.
+      - name: Ready with a simulator alone
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/doctor.txt"
+          skills/debut/scripts/asp doctor --simulator "$SIMULATOR" | tee "$log"
+          grep "$UDID" "$log"
+          if skills/debut/scripts/asp doctor | tee "$log"; then echo "ready without an iPhone"; exit 1; fi
+          grep "No iPhone or iPad is connected" "$log"
+          if skills/debut/scripts/asp doctor --simulator Pixel | tee "$log"; then echo "ready without that one"; exit 1; fi
+          grep 'no simulator matches "Pixel"' "$log"
       - name: Shoot every flow
         working-directory: examples/Crumb
         run: |

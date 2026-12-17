@@ -13,10 +13,14 @@ private let targetOptions: Set<String> = ["device", "simulator", "team"]
 
 /// `--simulator "iPhone 17 Pro Max"`, `--device "My iPhone"`, or the connected device when neither is given.
 private func destination(_ arguments: Arguments) throws -> Device {
-    if arguments["simulator"] != nil || arguments.has("any-simulator") {
-        return try Devices.choose(arguments["simulator"], from: Devices.simulators())
+    if wantsSimulator(arguments) {
+        return try Devices.chooseSimulator(arguments["simulator"], from: Devices.simulators())
     }
     return try Devices.choose(arguments["device"], from: Devices.physical())
+}
+
+private func wantsSimulator(_ arguments: Arguments) -> Bool {
+    arguments["simulator"] != nil || arguments.has("any-simulator")
 }
 
 private func team(_ arguments: Arguments, for device: Device) throws -> String? {
@@ -74,7 +78,7 @@ func runInspect(_ words: [String]) async throws {
 
 @MainActor
 func runDoctor(_ words: [String]) async throws {
-    _ = try Arguments(words)
+    let arguments = try Arguments(words, options: ["simulator"], flags: ["any-simulator"])
     var ready = true
     func line(_ ok: Bool, _ what: String, _ fix: String? = nil) {
         print("\(ok ? "ok  " : "FIX ") \(what)")
@@ -85,22 +89,16 @@ func runDoctor(_ words: [String]) async throws {
     line(
         xcode.status == 0, xcode.text.split(separator: "\n").first.map(String.init) ?? "Xcode",
         "Install Xcode from the App Store, open it once, then: sudo xcode-select -s /Applications/Xcode.app")
-    let teams = try Signing.teams()
-    line(
-        !teams.isEmpty, teams.isEmpty ? "No development certificate" : "Can sign for \(teams.joined(separator: ", "))",
-        "Xcode → Settings → Accounts: add your Apple account, then Manage Certificates → + → Apple Development")
-    let devices = try Devices.physical()
-    for device in devices {
-        switch device.connection {
-        case .usb: line(true, "\(device.summary) on USB")
-        case .network: line(true, "\(device.summary) on the network; if it drops out, connect it by USB")
-        case .none: print("--   \(device.summary) is not connected")
+    if wantsSimulator(arguments) {
+        // A simulator needs neither a certificate nor an iPhone.
+        do {
+            let simulator = try destination(arguments)
+            line(true, "\(simulator.name) simulator, iOS \(simulator.system ?? "?"), \(simulator.udid)")
+        } catch {
+            line(false, error.localizedDescription)
         }
-    }
-    if !devices.contains(where: { $0.connection != .none }) {
-        line(
-            false, "No iPhone or iPad is connected",
-            "Connect one by USB, unlock it, tap Trust, and turn on Settings → Privacy & Security → Developer Mode")
+    } else {
+        try checkSigningAndDevices(line)
     }
     let home = FileManager.default.homeDirectoryForCurrentUser
     let free =
@@ -109,4 +107,28 @@ func runDoctor(_ words: [String]) async throws {
     line(free > 3_000_000_000, "\(free / 1_000_000_000) GB free", "A pack needs about 3 GB while it is being made")
     print(ready ? "\nReady." : "\nFix the lines marked FIX, then run asp doctor again.")
     if !ready { exit(1) }
+}
+
+@MainActor
+private func checkSigningAndDevices(_ line: (Bool, String, String?) -> Void) throws {
+    let teams = try Signing.teams()
+    line(
+        !teams.isEmpty, teams.isEmpty ? "No development certificate" : "Can sign for \(teams.joined(separator: ", "))",
+        "Xcode → Settings → Accounts: add your Apple account, then Manage Certificates → + → Apple Development")
+    let devices = try Devices.physical()
+    for device in devices {
+        switch device.connection {
+        case .usb: line(true, "\(device.summary) on USB", nil)
+        case .network: line(true, "\(device.summary) on the network; if it drops out, connect it by USB", nil)
+        case .none: print("--   \(device.summary) is not connected")
+        }
+    }
+    if !devices.contains(where: { $0.connection != .none }) {
+        line(
+            false, "No iPhone or iPad is connected",
+            """
+            Connect one by USB, unlock it, tap Trust, and turn on Settings → Privacy & Security → Developer Mode.
+                   Without one, a simulator can record too: asp doctor --simulator "iPhone 17"
+            """)
+    }
 }

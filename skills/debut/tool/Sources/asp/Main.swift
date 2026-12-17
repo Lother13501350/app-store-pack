@@ -14,8 +14,8 @@ struct Main {
 
     @MainActor static let commands: [Command] = [
         Command(
-            name: "doctor", summary: "check that this Mac and a connected device are ready", usage: "asp doctor",
-            run: runDoctor),
+            name: "doctor", summary: "check that this Mac and the device or simulator are ready",
+            usage: "asp doctor [--simulator name]", run: runDoctor),
         Command(
             name: "inspect", summary: "open an app and list what is on screen, for writing a flow",
             usage:

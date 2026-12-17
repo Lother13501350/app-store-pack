@@ -21,9 +21,14 @@ phone, records it, draws the files and checks them.
 
 ## Quick start
 
-You need a Mac with macOS 14 or later, Xcode 26 or later signed in to your developer team,
-[Claude Code](https://code.claude.com), and an iPhone on iOS 17 or later with your app on it. There is nothing else to
-install: no Node, no Python, no ffmpeg.
+You need a Mac with macOS 14 or later, Xcode 26 or later, [Claude Code](https://code.claude.com), and one of these to
+record on:
+
+- **An iPhone** on iOS 17 or later with your app on it, and Xcode signed in to your developer team. This is the default.
+- **A simulator**, if you have no iPhone at hand. It needs no signing. What uses the hardware, such as the camera, can't
+  be recorded there.
+
+There is nothing else to install: no Node, no Python, no ffmpeg.
 
 **1. Install the skill**, once:
 
@@ -33,7 +38,7 @@ mkdir -p ~/.claude/skills
 ln -sfn ~/.app-store-pack/skills/debut ~/.claude/skills/debut
 ```
 
-**2. Get the iPhone ready.** Connect it by USB, unlock it, and turn on Do Not Disturb.
+**2. Get the iPhone ready.** Connect it by USB, unlock it, and turn on Do Not Disturb. With a simulator, skip this step.
 
 **3. Run it.** Open Claude Code in your app's repository and type:
 
@@ -46,6 +51,7 @@ It reads which languages your app has and confirms them with you. You can also n
 ```
 /debut en-US zh-Hant
 /debut only the screenshots, in Japanese
+/debut on a simulator
 ```
 
 The first run builds the tool, which takes about a minute.
@@ -57,10 +63,10 @@ After you answer, Claude Code may ask before it runs `asp` again. Let it, and ch
 
 | | What happens | What you do | What it leaves |
 |---|---|---|---|
-| **1. Check** | Looks at Xcode, signing, the iPhone and the disk. | Fix what it marks `FIX`, such as turning on Developer Mode. | |
+| **1. Check** | Looks at Xcode, signing, the iPhone or simulator, and the disk. | Fix what it marks `FIX`, such as turning on Developer Mode. | |
 | **2. Content** | If your app needs an account or starts empty, proposes a [demo mode](#getting-your-app-ready). | Approve what it will contain. | A launch argument in your app |
 | **3. Flow** | Reads your app's screens and writes down what a user does, step by step. | | `flows/` |
-| **4. Record** | Performs the flow on your iPhone, once per language, while the iPhone records its own screen. | Enter your passcode the first time. Leave the phone alone. | `takes/` |
+| **4. Record** | Performs the flow on your iPhone or simulator, once per language, while it records its own screen. | On an iPhone, enter your passcode the first time and leave the phone alone. | `takes/` |
 | **5. Idea** | Finds the one thing only your app has, and writes about five claims around it. | **Approve the idea and the lines.** | |
 | **6. Screenshots** | Designs a page for your app and draws it in every language, for 6.9″ and 6.3″ iPhones. Looks at each picture and fixes what is cut off, overlaps or is too small. | | `screenshots/` `out/` |
 | **7. Shot list** | Picks one thing a user gets done, as a list of shots and captions. | **Approve the list.** | |
@@ -139,6 +145,8 @@ alias asp=~/.app-store-pack/skills/debut/scripts/asp
 | `asp pack` | Gathers it all in one folder |
 | `asp specs --live` | Compares the sizes it knows with Apple's pages |
 
+`doctor`, `inspect` and `shoot` use the connected iPhone. Add `--simulator "iPhone 17"` to use a simulator.
+
 `asp check` is useful by itself, when App Store Connect refuses a file and doesn't say why. How to write
 [flows](skills/debut/references/flows.md), [screenshots](skills/debut/references/screenshots.md) and
 [previews](skills/debut/references/previews.md) is described where the agent reads it too.
@@ -157,6 +165,7 @@ way fastlane's `deliver` reads it, and `UPLOAD.md` has the lines to paste.
 | `a notification covered the screen` | Turn on Do Not Disturb and run again. |
 | `a picture in picture video is over the app` | Close the video, also one pushed off the side of the screen. |
 | `stopped answering after step …` | The connection dropped. Use a USB cable. |
+| `No iPhone or iPad is connected` | Connect one, or type `/debut on a simulator`. |
 | `no development team` | Sign in under Xcode → Settings → Accounts. |
 | `/debut` isn't in the list | Check that `~/.claude/skills/debut/SKILL.md` exists, then start Claude Code again. |
 

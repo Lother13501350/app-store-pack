@@ -109,7 +109,19 @@ public enum Devices {
                     system: system, connection: .none)
             }
         }
-        .sorted { ($0.system ?? "", $0.name) > ($1.system ?? "", $1.name) }
+        .sorted { one, other in
+            // 26.10 is newer than 26.2.
+            let order = (one.system ?? "").compare(other.system ?? "", options: .numeric)
+            return order == .orderedSame ? one.name > other.name : order == .orderedDescending
+        }
+    }
+
+    /// Picks a simulator the same way, and says where to get one when this Mac has none.
+    public static func chooseSimulator(_ wanted: String?, from simulators: [Device]) throws -> Device {
+        guard !simulators.isEmpty else {
+            throw PackError("this Mac has no iOS simulator; add one under Xcode → Settings → Components")
+        }
+        return try choose(wanted, from: simulators)
     }
 
     /// Picks the device a person meant by part of its name, its UDID, or nothing at all.

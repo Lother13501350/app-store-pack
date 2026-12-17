@@ -15,7 +15,7 @@ builds itself the first time it runs. Run it from the app's repository.
 Started as `/debut`, with or without languages after it, make the whole pack. The languages are App Store Connect
 locales. Without any, read which ones the app is localized in from its project, and confirm the list with the user
 before anything is recorded. Words after the command that aren't languages say what to make instead, such as only the
-screenshots.
+screenshots, or where to record, such as on a simulator.
 
 For the whole pack, go through the sections in order. Stop twice for the user: at the idea and lines of the
 screenshots, and at the shot list of the film. Everything lives in `AppStorePack/`: `flows/`, `screenshots/` and
@@ -25,7 +25,8 @@ screenshots, and at the shot list of the film. Everything lives in `AppStorePack
 ## Record the app
 
 1. Run `scripts/asp doctor` and fix what it marks FIX with the user. The device records its own screen, so both USB
-   and the network work; USB is the one that doesn't drop.
+   and the network work; USB is the one that doesn't drop. If no device is connected, ask the user whether to connect one
+   or record on a simulator.
 2. Make sure the app is installed on the device and has believable content. If it needs an account or starts empty,
    propose a demo mode: a launch argument, in debug builds only, that fills the app with made-up data and saves
    nothing. Show the user what it will contain before adding it.
@@ -40,7 +41,13 @@ screenshots, and at the shot list of the film. Everything lives in `AppStorePack
 A take is left in `AppStorePack/takes/<flow>/<locale>/`: `recording.mov` (native size, 30 frames a second, starting
 when the app has opened), `shots/`, and `take.json` with the time of every mark.
 
-Use a simulator (`--simulator "iPhone 17"`) only when the user asks for one or there is no device.
+On a simulator, which is for when the user asks for one or has no device:
+
+- Run `scripts/asp doctor --simulator "iPhone 17"`. It needs no certificate, no passcode and no Do Not Disturb. It
+  prints the simulator's UDID: give `inspect` and `shoot` that one, `--simulator <UDID>`, since several can share a name.
+- Build the app for it and install it first: `xcrun simctl bootstatus <UDID> -b`, `xcodebuild build` with
+  `-destination "id=<UDID>"`, then `xcrun simctl install <UDID> <the .app>`.
+- What needs the hardware, such as the camera, can't be recorded there. Say so before writing a flow around it.
 
 ## Design the screenshots
 

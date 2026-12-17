@@ -18,7 +18,12 @@
 
 ## 快速開始
 
-你需要：macOS 14 以上的 Mac、Xcode 26 以上（已登入你的開發者團隊）、[Claude Code](https://code.claude.com)，以及一支 iOS 17 以上、裝好你的 App 的 iPhone。其他什麼都不用裝，不需要 Node、Python 或 ffmpeg。
+你需要：macOS 14 以上的 Mac、Xcode 26 以上、[Claude Code](https://code.claude.com)，以及下面其中一種來錄影：
+
+- **iPhone**：iOS 17 以上，裝好你的 App，而且 Xcode 已登入你的開發者團隊。這是預設方式。
+- **模擬器**：手邊沒有 iPhone 時用，不需要簽署。相機這類要用到硬體的功能錄不到。
+
+其他什麼都不用裝，不需要 Node、Python 或 ffmpeg。
 
 **1. 安裝**，只要做一次：
 
@@ -28,7 +33,7 @@ mkdir -p ~/.claude/skills
 ln -sfn ~/.app-store-pack/skills/debut ~/.claude/skills/debut
 ```
 
-**2. 準備 iPhone。** 用 USB 接上 Mac、解鎖，並打開勿擾模式。
+**2. 準備 iPhone。** 用 USB 接上 Mac、解鎖，並打開勿擾模式。用模擬器的話，跳過這一步。
 
 **3. 開始。** 在你的 App 專案裡打開 Claude Code，輸入：
 
@@ -41,6 +46,7 @@ ln -sfn ~/.app-store-pack/skills/debut ~/.claude/skills/debut
 ```
 /debut en-US zh-Hant
 /debut 只做截圖，要日文
+/debut 用模擬器錄
 ```
 
 第一次執行會先編譯工具，大約一分鐘。
@@ -51,10 +57,10 @@ ln -sfn ~/.app-store-pack/skills/debut ~/.claude/skills/debut
 
 | | 它做什麼 | 你做什麼 | 產生的檔案 |
 |---|---|---|---|
-| **1. 檢查** | 檢查 Xcode、簽署、iPhone 和硬碟空間。 | 處理標著 `FIX` 的項目，例如打開開發者模式。 | |
+| **1. 檢查** | 檢查 Xcode、簽署、iPhone 或模擬器，以及硬碟空間。 | 處理標著 `FIX` 的項目，例如打開開發者模式。 | |
 | **2. 內容** | 如果 App 需要登入，或打開來是空的，會提議加一個[示範模式](#先準備好你的-app)。 | 同意要放哪些內容。 | App 裡的一個啟動參數 |
 | **3. 腳本** | 讀懂 App 的畫面，寫下使用者會做的每一步。 | | `flows/` |
-| **4. 錄影** | 在你的 iPhone 上照腳本操作，每種語言一次，由 iPhone 錄下自己的螢幕。 | 第一次要輸入密碼。錄影時不要碰手機。 | `takes/` |
+| **4. 錄影** | 在你的 iPhone 或模擬器上照腳本操作，每種語言一次，同時錄下畫面。 | 用 iPhone 的話，第一次要輸入密碼，錄影時不要碰手機。 | `takes/` |
 | **5. 點子** | 找出只有你的 App 才有的東西，圍繞它寫出大約五個賣點。 | **確認點子和文案。** | |
 | **6. 截圖** | 專門為你的 App 設計版面，輸出每種語言，6.9 吋和 6.3 吋 iPhone 各一套。每張都會看過，修正被切掉、重疊或太小的字。 | | `screenshots/` `out/` |
 | **7. 分鏡** | 挑一件使用者會完成的事，列出畫面和字幕。 | **確認分鏡。** | |
@@ -127,6 +133,8 @@ alias asp=~/.app-store-pack/skills/debut/scripts/asp
 | `asp pack` | 全部放進同一個資料夾 |
 | `asp specs --live` | 把它知道的尺寸跟 Apple 的網頁比對 |
 
+`doctor`、`inspect`、`shoot` 預設用接上的 iPhone。加上 `--simulator "iPhone 17"` 就會改用模擬器。
+
 App Store Connect 退了你的檔案卻沒說原因時，單獨用 `asp check` 就很方便。[操作腳本](skills/debut/references/flows.md)、[截圖](skills/debut/references/screenshots.md)和[影片](skills/debut/references/previews.md)的寫法，跟 AI 讀的是同一份文件（英文）。
 
 ## 跟 fastlane 的關係
@@ -141,6 +149,7 @@ App Store Connect 退了你的檔案卻沒說原因時，單獨用 `asp check` �
 | `a notification covered the screen` | 打開勿擾模式，再跑一次。 |
 | `a picture in picture video is over the app` | 關掉子母畫面的影片，收到螢幕邊邊的也要關。 |
 | `stopped answering after step …` | 連線斷了，改用 USB 線。 |
+| `No iPhone or iPad is connected` | 接上手機，或改打 `/debut 用模擬器錄`。 |
 | `no development team` | 到 Xcode → Settings → Accounts 登入。 |
 | 找不到 `/debut` | 確認 `~/.claude/skills/debut/SKILL.md` 存在，再重開 Claude Code。 |
 
