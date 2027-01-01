@@ -17,7 +17,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Swift format
         run: swift format lint --strict --recursive --configuration .swift-format skills/debut/tool skills/debut/runner examples
       - name: Shell scripts parse
@@ -33,7 +33,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Unit tests
         run: swift test --package-path skills/debut/tool
       - name: The launcher builds and runs
